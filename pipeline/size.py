@@ -1,0 +1,68 @@
+"""Join company facts. A company with no trustworthy match stays "size unknown"."""
+
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+from pipeline.clean import slug
+from pipeline.models import Company
+
+REFERENCE = Path(__file__).parent.parent / "reference"
+
+# The eight ranges used by most company databases. The app groups them into four.
+RANGES = (
+    (10, "1-10"),
+    (50, "11-50"),
+    (200, "51-200"),
+    (500, "201-500"),
+    (1000, "501-1000"),
+    (5000, "1001-5000"),
+    (10000, "5001-10000"),
+)
+TOP_RANGE = "10001+"
+
+
+def range_for(employees: int) -> str:
+    if employees < 1:
+        raise ValueError("a company needs at least one employee")
+    return next((name for top, name in RANGES if employees <= top), TOP_RANGE)
+
+
+def _read(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def load_companies(names: list[str], reference: Path = REFERENCE) -> list[Company]:
+    """Build one record per company name, from the size table and then the corrections.
+
+    reference/company_sizes.csv is written by `python -m pipeline sizes`.
+    reference/company_fixes.csv is kept by hand and always wins.
+    """
+    facts = {slug(r["company"]): r for r in _read(reference / "company_sizes.csv")}
+    fixes = {slug(r["company"]): r for r in _read(reference / "company_fixes.csv")}
+    companies = []
+    for name in sorted(set(names), key=str.lower):
+        row = dict(facts.get(slug(name), {}))
+        row.update({k: v for k, v in fixes.get(slug(name), {}).items() if v})
+        employees = int(row["employees"]) if row.get("employees") else None
+        size = row.get("size_range") or (range_for(employees) if employees else None)
+        companies.append(
+            Company(
+                id=slug(name),
+                name=name,
+                size_range=size,
+                employees=employees,
+                employees_as_of=row.get("as_of") or None,
+                hq=row.get("hq") or None,
+                industry=row.get("industry") or None,
+                founded=int(row["founded"]) if row.get("founded") else None,
+                website=row.get("website") or None,
+                size_source=(row.get("source") or None) if size else None,
+                size_source_url=(row.get("source_url") or None) if size else None,
+            )
+        )
+    return companies
