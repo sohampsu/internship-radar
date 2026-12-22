@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+
+# Built from the sources each day, so never committed
+web/public/data/
+.cache/
+build/
+
+# Personal application data must never reach the repo
+*.private.*
+private/
+*applications*.csv
+!tests/fixtures/sample-applications.csv
+!web/tests/fixtures/sample-applications.csv
+
+.DS_Store
+.env
