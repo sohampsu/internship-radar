@@ -1,0 +1,127 @@
+# The words that decide each role type. Edit this file to change how roles are labeled,
+# then run `pytest tests/test_label.py` to see whether accuracy went up or down.
+#
+#   "data analyst"            matches those words, with a space or a hyphen, singular or plural
+#   "engineer*"               matches any ending: engineer, engineering
+#   "product (owner|manager)" matches either word in the brackets
+#   "software ... engineer*"  allows up to two words in between
+#
+# `skip` lists phrases that look like a match but aren't. `exact` words must match upper case.
+
+[quant]
+words = [
+  "quant*", "trader", "trading", "systematic", "strat", "model risk", "risk (model*|quant*|analytics)",
+  "credit (model*|risk)", "derivative", "financial engineer*", "futures", "market making",
+  "alpha research", "portfolio (analy*|research|construction)", "structured product",
+  "algorithmic (execution|trading)", "actuarial",
+]
+skip = ["quantum"]
+
+[product]
+words = [
+  "product (line|manage*|owner|operations|strateg*|marketing|planning|associate|analyst|intern)",
+  "product (specialist|support|growth|design|innovation|lead|delivery|solutions|co-op|summer|&|and)",
+  "products intern", "products &", "(program|project) (manage*|coordinat*|associate)", "PM intern",
+  "APM", "digital product", "go to market",
+]
+
+[ai_data]
+words = [
+  "machine learning", "deep learning", "artificial intelligence", "AI/ML", "AIML", "GenAI", "generative",
+  "data", "analytics", "business intelligence", "NLP", "natural language", "LLM", "computer vision",
+  "vision", "perception", "reinforcement", "(trustworthy|robot|imitation|representation) learning",
+  "(foundation|foundational|large) model", "recommendation", "agentic", "agents", "applied scien*",
+  "statistic*", "biostat*", "bioinformatic*", "*informatics", "predictive", "decision scien*",
+  "computational (biology|scien*)", "autonomy", "autonomous", "speech", "causal", "algorithm",
+  "multimodal", "knowledge graph", "Power BI", "Tableau", "insight", "operations research",
+  "(people|market|customer|consumer|revenue|partner|clinical|retail|workforce) intelligence",
+  "(physical|spatial|adversarial) intelligence", "research engineer*", "member of technical staff",
+  "post training", "alignment", "embodied", "SLAM", "localization", "state estimation",
+  "motion planning", "scene understanding", "reconstruction", "semantic", "ontology", "applied research",
+]
+skip = ["data center", "data centre", "data storage"]
+exact = ["AI", "ML", "BI"]
+
+[hardware]
+words = [
+  "hardware", "electrical", "electronic*", "electromagnet*", "electro-optic*", "embedded", "firmware", "FPGA", "ASIC", "RF", "RFIC",
+  "radio frequency", "analog", "mixed signal", "circuit", "IC (design|layout|test*|verification|packag*)",
+  "silicon", "semiconductor", "PCB", "VLSI", "SoC", "(signal|power) integrity", "photonic*", "optic*",
+  "laser", "sensor", "avionics", "chip", "DFT", "STA", "RTL", "(physical|digital|mask|chip) design",
+  "design (for test|evaluation)", "tapeout", "layout", "power (amplifier|system|supply|engineer*)",
+  "mechanical", "mechatronic*", "thermal", "camera", "servo", "antenna", "microwave", "radar",
+  "validation", "verification", "fab", "wafer", "lithograph*", "packaging (engineer*|integration)",
+  "control (engineer*|system|software|intern|&|and)", "motor", "battery", "robot", "robotic", "robotics",
+  "drivetrain", "propulsion", "GNC", "guidance", "test (engineer*|integration|&|and)",
+  "reliability (engineer*|test*)", "failure analysis", "device (engineer*|characterization|physics)",
+  "manufacturing", "system integration", "computer engineer*", "product (test|development) engineer*",
+  "equipment", "process engineer*", "memory (design|circuit|controller|device|product)", "SerDes", "CPU",
+  "GPU (architect*|design|hardware)", "BAW", "timing", "vehicle (engineer*|system|dynamics|integration)",
+]
+skip = ["robotic process automation"]
+
+[software]
+words = [
+  "software", "developer", "programmer", "programming", "coding", "full stack", "fullstack", "backend",
+  "back end", "frontend", "front end", "robotic process automation", "RPA", "web", "iOS", "Android",
+  "mobile", "DevOps", "DevSecOps", "SRE", "site reliability", "cloud", "(platform|infrastructure) engineer*",
+  "application (development|engineering|program*|support)", "API", "SDET", "test automation",
+  "automation (developer|test*)", "compiler", "kernel", "Linux", "C++", "C#", ".NET", "Java", "Python",
+  "Rust", "cyber*", "(information|application|cloud|product|network) security",
+  "security (engineer*|analyst|research*|operations)", "information (technology|system)",
+  "computer (science|system|network*)", "middleware", "distributed system", "game", "gaming", "gameplay",
+  "Salesforce", "ServiceNow", "ERP", "SAP", "forward deployed", "operating system", "blockchain",
+  "database", "network (engineer*|operations|automation)", "UI", "UX engineer*",
+  "(digital|enterprise|emerging|investment) technology", "innovation & technology", "solution engineer*",
+  "integration engineer*", "system administrat*", "simulation (software|engineer*)",
+  "(tools|visualization|performance) engineer*", "(enterprise|solution|technical) architect",
+  "system (intern|analyst|co-op)", "technologies (intern|co-op)", "rendering", "graphics", "HPC",
+  "high performance computing",
+]
+skip = [
+  "hardware developer", "RF front end", "radio frequency front end", "geographic information system",
+  "materials solutions engineer", "systems integration engineer", "test integration engineer",
+]
+exact = ["IT", "QA", "SWE", "SDE"]
+
+# These name the job itself, so they come first even when other words also match. In order.
+[[job]]
+role = "product"
+words = ["product (manager|management|owner)"]
+
+[[job]]
+role = "software"
+words = [
+  "software ... (engineer*|develop*|intern)", "developer", "(full stack|fullstack) ... (engineer*|develop*)",
+  "(backend|back end|frontend|front end) ... (engineer*|develop*)",
+  "(web|mobile|iOS|Android|application) (engineer*|develop*)",
+]
+
+[[job]]
+role = "ai_data"
+words = [
+  "data (scien*|engineer*|analy*)", "machine learning (engineer*|scien*|research*)",
+  "(AI|ML) (engineer*|research*|scien*)",
+]
+
+# Fields outside the five role types. Used only when nothing above matched.
+[other]
+words = [
+  "safety", "GIS", "geospatial", "geographic", "accounting", "tax", "audit", "human resources", "HR",
+  "marketing", "sales", "supply chain", "procure*", "purchas*", "legal", "complian*", "clinical", "pharma*",
+  "biolog*", "chemi*", "environmental", "climate", "geolog*", "geotech*", "civil", "construction",
+  "communications", "social (media|impact)", "sustainab*", "renewable", "econom*", "league", "event",
+  "teach*", "counsel", "merchand*", "capitalization", "(growth|business|baseball) operations",
+  "quality (system|project)", "(regional|urban|business|financial) planning", "customer", "structure &",
+  "print",
+]
+
+# A title made only of these words says nothing about the work, such as "Summer Research Intern".
+[blank]
+words = """
+  a and applied associate analyst bachelor's bs career careers co-op college corporate development early
+  engineer engineering fall for general global graduate in intern interns internship internships level
+  master's mba ms multiple new of phd program programme r&d research researcher residency resident science
+  scientist spring student summer team teams tech technical technology the undergrad undergraduate us usa
+  various
+"""
