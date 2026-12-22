@@ -1,0 +1,29 @@
+label,use,keep_label,note
+NYC,"New York, NY",no,short name used by the list
+SF,"San Francisco, CA",no,short name used by the list
+LA,"Los Angeles, CA",no,short name used by the list
+South SF,"South San Francisco, CA",no,short name used by the list
+"Playa Vista, LA","Playa Vista, CA",no,LA means Los Angeles here
+"Woodland Hills, LA","Woodland Hills, CA",no,LA means Los Angeles here
+"Northridge, LA","Northridge, CA",no,LA means Los Angeles here
+"Tarzana, LA","Tarzana, CA",no,LA means Los Angeles here
+"Universal City, LA","Universal City, CA",no,LA means Los Angeles here
+"Parsippany-Troy Hills, NJ","Parsippany, NJ",no,official and everyday names differ
+"Lake St Louis, MO","Lake Saint Louis, MO",no,spelling
+"De Witt, NY","East Syracuse, NY",yes,village inside the town of DeWitt
+"Arlington County, Arlington, VA","Arlington, VA",no,county and town repeat
+"Malta, NY","Ballston Spa, NY",yes,town served by the Ballston Spa post office
+"Superior Township, MI","Ypsilanti, MI",yes,township served by the Ypsilanti post office
+"Branchburg, NJ","Somerville, NJ",yes,township served by the Somerville post office
+"Hamilton, NJ","Hamilton Square, NJ",yes,largest community in Hamilton Township
+"Tredyffrin Township, PA","Berwyn, PA",yes,township offices have a Berwyn address
+"Upper Gwynedd Township, PA","North Wales, PA",yes,township offices have a North Wales address
+"Moon Twp, PA","Coraopolis, PA",yes,township served by the Coraopolis post office
+"Findlay Township, PA","Imperial, PA",yes,community inside Findlay Township
+"Lake Buena Vista, FL","Orlando, FL",yes,served by the Orlando post office
+"Silicon Valley, CA",California,no,"an area, not a city"
+"Hudson Valley, NY",New York,no,"an area, not a city"
+"Halifax Regional Municipality, NS, Canada","Halifax, NS, Canada",no,official and everyday names differ
+"Québec City, QC, Canada","Québec, QC, Canada",no,official and everyday names differ
+Dubai - United Arab Emirates,"Dubai, United Arab Emirates",no,format
+"Aarhus, Denmark","Århus, Denmark",no,spelling
