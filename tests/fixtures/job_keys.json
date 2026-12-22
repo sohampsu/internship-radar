@@ -1,0 +1,20 @@
+{
+  "note": "Shared by tests/test_clean.py and web/src/lib/jobKey.test.ts, so both languages agree on which job a link means.",
+  "cases": [
+    {"why": "Greenhouse board", "key": "greenhouse:7851783", "links": ["https://job-boards.greenhouse.io/boxinc/jobs/7851783", "https://boards.greenhouse.io/boxinc/jobs/7851783?gh_src=abc", "https://job-boards.greenhouse.io/boxinc/jobs/7851783?gh_jid=7851783"]},
+    {"why": "Greenhouse job on the company's own site", "key": "greenhouse:7874965", "links": ["https://stripe.com/jobs/search?gh_jid=7874965", "https://boards.greenhouse.io/embed/job_app?token=7874965"]},
+    {"why": "Lever posting and its form", "key": "lever:d5486403-c050-4920-b2e0-91b69b61ebb2", "links": ["https://jobs.lever.co/palantir/d5486403-c050-4920-b2e0-91b69b61ebb2/apply", "https://jobs.lever.co/palantir/d5486403-c050-4920-b2e0-91b69b61ebb2"]},
+    {"why": "Ashby posting and its form", "key": "ashby:8134a9bf-9624-48dd-98be-0bf1c3cb1f55", "links": ["https://jobs.ashbyhq.com/Etched/8134a9bf-9624-48dd-98be-0bf1c3cb1f55/application?embed=true", "https://jobs.ashbyhq.com/etched/8134A9BF-9624-48DD-98BE-0BF1C3CB1F55"]},
+    {"why": "Workday, with and without language and copy number", "key": "workday:mtb:r92627", "links": ["https://mtb.wd5.myworkdayjobs.com/Campus/job/Buffalo-NY/Technology-Intern---Summer-2027_R92627", "https://mtb.wd5.myworkdayjobs.com/en-US/Campus/job/Buffalo-NY/Technology-Intern---Summer-2027_R92627-1/apply"]},
+    {"why": "Workday ID with an underscore", "key": "workday:signetjewelers:req_84731", "links": ["https://signetjewelers.wd1.myworkdayjobs.com/SignetCorporateCareers/job/Support-Center---Akron-OH/Developer-Intern_REQ_84731"]},
+    {"why": "Workday ID with a hyphen that is not a copy number", "key": "workday:qtsdatacenters:r2026-2591", "links": ["https://qtsdatacenters.wd5.myworkdayjobs.com/qts/job/US-VA-Ashburn-3-DC2/Summer-2027-Internship_R2026-2591"]},
+    {"why": "Workday ID made only of digits", "key": "workday:unum:836795", "links": ["http://unum.wd1.myworkdayjobs.com/External/job/Chattanooga-Tennessee-USA/IT-Intern--Summer-2027-_836795"]},
+    {"why": "Workday's other site address", "key": "workday:wf:r-556123", "links": ["https://wd1.myworkdaysite.com/recruiting/wf/WellsFargoJobs/job/CHARLOTTE-NC/XMLNAME-2027-Corporate-Risk_R-556123"]},
+    {"why": "iCIMS", "key": "icims:careers-sig:10945", "links": ["https://careers-sig.icims.com/jobs/10945/job?mobile=true&needsRedirect=false", "https://careers-sig.icims.com/jobs/10945/summer-analyst/job"]},
+    {"why": "Oracle", "key": "oracle:ejhp:2613523", "links": ["https://ejhp.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/job/2613523"]},
+    {"why": "SmartRecruiters", "key": "smartrecruiters:744000127067659", "links": ["https://jobs.smartrecruiters.com/BoschGroup/744000127067659", "https://jobs.smartrecruiters.com/BoschGroup/744000127067659-software-intern"]},
+    {"why": "LinkedIn", "key": "linkedin:4489151744", "links": ["https://www.linkedin.com/jobs/view/4489151744/", "https://www.linkedin.com/jobs/view/software-intern-at-example-4489151744"]},
+    {"why": "UltiPro keeps the job in the query", "key": "web:recruiting2.ultipro.com/mel1001mel/jobboard/d5ffce96/opportunitydetail?opportunityid=da1623df-5176", "links": ["https://recruiting2.ultipro.com/MEL1001MEL/JobBoard/d5ffce96/OpportunityDetail?opportunityId=da1623df-5176"]},
+    {"why": "Company site, tracking removed", "key": "web:jobs.uhsinc.com/jobs/399372", "links": ["https://jobs.uhsinc.com/jobs/399372?icims=1&lang=en-us", "https://www.jobs.uhsinc.com/jobs/399372/?utm_source=x"]}
+  ]
+}
