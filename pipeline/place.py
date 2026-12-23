@@ -129,6 +129,13 @@ class City:
     population: int
 
 
+# Company records often give a part of New York as the headquarters.
+_NEW_YORK_PARTS = {
+    "New York City", "Manhattan", "Midtown Manhattan", "Lower Manhattan", "Tribeca",
+    "Battery Park City", "Financial District", "Hudson Yards", "Brooklyn",
+}  # fmt: skip
+
+
 class Gazetteer:
     """City lookups by name and region, largest city first when names repeat."""
 
@@ -195,6 +202,8 @@ class Gazetteer:
         """Give a city its state, using coordinates to tell apart cities that share a name."""
         if name.lower() in STATE_CODES:
             return None
+        if name in _NEW_YORK_PARTS and abs(lat - 40.75) + abs(lng + 73.98) < 0.3:
+            return "New York, NY"
         best = None
         for (country, region, key), city in self._cities.items():
             if country == "US" and region and key in (fold(name), f"{fold(name)} city"):

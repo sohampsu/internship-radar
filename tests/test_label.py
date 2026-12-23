@@ -1,4 +1,5 @@
 import csv
+import json
 from pathlib import Path
 
 import pytest
@@ -6,9 +7,8 @@ import pytest
 from pipeline.label import degrees_for, roles_for
 from pipeline.models import Role
 
-LABELS = list(
-    csv.DictReader((Path(__file__).parent / "fixtures" / "role_labels.csv").open(encoding="utf-8"))
-)
+FIXTURES = Path(__file__).parent / "fixtures"
+LABELS = list(csv.DictReader((FIXTURES / "role_labels.csv").open(encoding="utf-8")))
 
 
 @pytest.mark.parametrize("sample", ["first", "second"])
@@ -54,3 +54,10 @@ def test_roles(title, category, roles):
 )
 def test_degrees(title, listed, degrees):
     assert degrees_for(title, listed) == degrees
+
+
+def test_the_examples_shared_with_the_app():
+    examples = json.loads((FIXTURES / "role_examples.json").read_text(encoding="utf-8"))
+    assert len(examples) >= 50
+    for title, role in examples:
+        assert roles_for(title, None)[0] == role, title

@@ -76,3 +76,9 @@ def test_every_us_starting_point_is_in_a_real_state(gazetteer):
     towns = gazetteer.us_places()
     assert len(towns) > 30_000
     assert ("Glen Mills", "PA") in {(name, state) for name, state, *_ in towns}
+
+
+def test_a_headquarters_in_part_of_new_york_is_new_york():
+    assert Gazetteer().nearest_us_city("Tribeca", 40.718, -74.008) == "New York, NY"
+    assert Gazetteer().nearest_us_city("Manhattan", 39.18, -96.57) == "Manhattan, KS"
+    assert Gazetteer().nearest_us_city("Maryland", 39.0, -76.7) is None

@@ -95,6 +95,20 @@ def _rules(path: Path = WORDS) -> _Rules:
     return _Rules(path)
 
 
+def rules_for_app() -> dict:
+    """The same word lists as regular expressions, so the tracker can label a typed-in title.
+
+    web/src/lib/roles.ts applies them. Both are tested on tests/fixtures/role_examples.json.
+    """
+    rules = _rules()
+    source = {
+        kind: {role.value: found.pattern for role, found in table.items() if found}
+        for kind, table in (("words", rules.words), ("skip", rules.skip), ("exact", rules.exact))
+    }
+    jobs = [[role.value, names.pattern] for role, names in rules.jobs]
+    return {"order": [role.value for role in ORDER], **source, "jobs": jobs}
+
+
 # Mapping work sounds like data or software but is a field of its own.
 _MAPPING = re.compile(r"\bGIS\b|geographic information|geospatial", re.I)
 _MAPPING_TECH = re.compile(

@@ -14,7 +14,13 @@ from pipeline.clean import company_id, job_key
 from pipeline.merge import merge
 from pipeline.models import RawPosting
 from pipeline.place import Gazetteer
-from pipeline.publish import write_data, write_local, write_report, write_search
+from pipeline.publish import (
+    write_data,
+    write_local,
+    write_report,
+    write_role_words,
+    write_search,
+)
 from pipeline.sources import boards, local, simplify, wikidata
 
 ROOT = Path(__file__).parent.parent
@@ -90,6 +96,7 @@ def run_build(args: argparse.Namespace) -> int:
     sizes = write_data(
         args.out, done.postings, done.companies, done.places, done.closed, done.status
     )
+    write_role_words(args.out)
     write_local(args.out, local.to_check_by_hand(employers, gazetteer.find))
     towns = write_search(args.out, gazetteer)
     print(f"  {towns} starting points searchable")

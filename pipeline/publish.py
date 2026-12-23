@@ -7,6 +7,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from pipeline.label import rules_for_app
 from pipeline.models import Company, Dropped, Place, Posting
 from pipeline.place import Gazetteer, fold
 
@@ -63,6 +64,10 @@ def write_data(
         "closed.json": _write(out / "closed.json", dict(sorted(closed.items()))),
         "status.json": _write(out / "status.json", status),
     }
+
+
+def write_role_words(out: Path) -> None:
+    _write(out / "roles.json", rules_for_app())
 
 
 def write_local(out: Path, employers: list[dict]) -> None:
