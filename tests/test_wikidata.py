@@ -188,6 +188,7 @@ def test_one_of_several_teledynes_is_not_teledyne():
         ("| num_employees = Over 5,000 (2025)\n}}", (5001, "2025")),
         ("| num_employees = 1,001–5,000\n}}", (1002, None)),
         ("| num_employees = 1000 to 5000<ref name=a/>\n}}", (1001, None)),
+        ("| num_employees = 4,900\n| num_employees_year = 2024\n}}", (4900, "2024")),
         ("| num_employees = \n| parent = 300 (2020)", None),
         ("| num_employees = {{ubl|see text}} (2021)\n}}", None),
         ("| revenue = 5,000\n}}", None),
@@ -200,6 +201,7 @@ def test_infobox_employees(wikitext, expected):
 @pytest.mark.parametrize(
     ("line", "expected"),
     [
+        ("headquarters_location = [[Conshohocken, Pennsylvania]], U.S.", "Conshohocken, PA"),
         ("hq_location_city = [[Conshohocken, Pennsylvania]]", "Conshohocken, PA"),
         ("hq_location = 1 Example Way<br />[[San Jose, California|San Jose]], [[California]], U.S."
          "<ref>Moved from [[Los Gatos, California]]</ref>", "San Jose, CA"),

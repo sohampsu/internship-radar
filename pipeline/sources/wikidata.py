@@ -289,6 +289,7 @@ def choose(
 
 _TEMPLATE = re.compile(r"\{\{[^{}]*\}\}")
 _NUMBER = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(\s*(?:million|thousand|k\b))?", re.I)
+_YEAR = re.compile(r"\b(20[0-3]\d|19[5-9]\d)\b(?!\s*(?:employees|people|staff|full))")
 _MORE_BEFORE = re.compile(r"(?:over|more than|above|at least|>)\s*$", re.I)
 _MORE_AFTER = re.compile(r"\s*(?:\+|(?:-|–|—|&ndash;|to)\s*\d)")
 
@@ -317,7 +318,7 @@ def infobox_employees(wikitext: str) -> tuple[int, str | None] | None:
     text = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", text)
     text = re.sub(r"<[^>]+>", " ", text)
 
-    year = re.search(r"\b(20[0-3]\d|19[5-9]\d)\b(?!\s*(?:employees|people|staff|full))", text)
+    year = _YEAR.search(text) or _YEAR.search(_infobox(wikitext, "num_employees_year"))
     body = re.sub(r"\([^)]*\)", " ", text)
     for found in _NUMBER.finditer(body):
         digits, unit = found[1], (found[2] or "").strip().lower()
@@ -333,13 +334,21 @@ def infobox_employees(wikitext: str) -> tuple[int, str | None] | None:
     return None
 
 
+# Company infoboxes were given clearer names in 2026. Pages still have both, and other kinds of
+# infobox have names of their own. The most exact comes first.
+_HEADQUARTERS_LINES = (
+    "headquarters_location_city", "headquarters_location", "hq_location_city", "hq_location",
+    "headquarters", "location_city", "location",
+)  # fmt: skip
+
+
 def infobox_headquarters(wikitext: str) -> str:
     """Headquarters from a Wikipedia infobox as plain text, such as "San Jose, California, U.S."
 
     A link's full title is kept when it holds more than its label, because "[[Media,
     Pennsylvania|Media]]" says which Media.
     """
-    for names in ("hq_location_city", "hq_location", "headquarters", "location_city", "location"):
+    for names in _HEADQUARTERS_LINES:
         if text := _infobox(wikitext, names):
             text = re.sub(
                 r"\[\[([^\]|]*)(?:\|([^\]]*))?\]\]",
