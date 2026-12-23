@@ -441,6 +441,7 @@ def _add_places(facts: Iterable[Facts], locate: Locate, client: Client) -> None:
     def city(qid: str | None) -> str | None:
         first = _text(known.get(qid or ""), "labels")
         nation = _text(known.get(_item(known.get(qid or ""), COUNTRY) or ""), "labels")
+        nation = nation.replace("People's Republic of China", "China")
         town = None
         for _ in range(5):
             entity = known.get(qid or "")

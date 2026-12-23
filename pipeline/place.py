@@ -76,7 +76,11 @@ US_STATES = {
 }
 STATE_CODES = {name.lower(): code for code, name in US_STATES.items()}
 _ANY_STATE = "|".join(sorted([*US_STATES, *US_STATES.values()], key=len, reverse=True))
-_CITY_AND_STATE = re.compile(rf"([A-Z][\w.'’ -]*?),\s*({_ANY_STATE})\b(?! City)")
+# "Cranberry Township, Butler County, Pennsylvania" names the town first.
+_CITY_AND_STATE = re.compile(
+    rf"([A-Z][\w.'’ -]*?)(?:, [A-Z][\w.'’ -]* County)?,\s*({_ANY_STATE})\b(?! City)"
+    r"|(New York City)\b"
+)
 
 # GeoNames numbers Canadian provinces instead of using their postal codes.
 CANADA = {
@@ -215,13 +219,15 @@ class Gazetteer:
         return best[1] if best else None
 
     def us_city_in(self, text: str) -> str | None:
-        """The first "City, State" in a sentence that is a US city we know, as "City, ST"."""
+        """The first US city we know that a piece of text names, as "City, ST"."""
         for match in _CITY_AND_STATE.finditer(text.replace("D.C.", "DC")):
-            name, state = squash(match[1]), match[2]
+            if match[3]:
+                return "New York, NY"
+            name, state = re.sub(r"^St ", "St. ", squash(match[1])), match[2]
             code = state if state in US_STATES else STATE_CODES[state.lower()]
-            if code == "NY" and name in ("New York City", *_NEW_YORK_PARTS):
-                name = "New York"
-            if self.us_city(name, code):
+            if code == "NY" and name in _NEW_YORK_PARTS:
+                return "New York, NY"
+            if not name.endswith(" County") and self.us_city(name, code):
                 return f"{name}, {code}"
         return None
 

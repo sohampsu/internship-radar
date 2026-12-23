@@ -209,8 +209,13 @@ def test_infobox_employees(wikitext, expected):
          "Clearwater, FL"),
         ("location = Manhattan, New York City, New York, U.S.", "New York, NY"),
         ("hq_location = [[Washington, D.C.]], U.S.", "Washington, DC"),
+        ("hq_location = 1 Example Plaza<br>{{nowrap|[[New York City]], U.S.}}", "New York, NY"),
+        ("hq_location = [[Cranberry Township, Butler County, Pennsylvania|Cranberry Township]]",
+         "Cranberry Township, PA"),
+        ("hq_location = [[St Louis, Missouri]]", "St. Louis, MO"),
         # A state on its own, a place abroad and a made-up town give nothing.
         ("hq_location = [[Maryland]], U.S.", None),
+        ("hq_location = [[Henrico County, Virginia]]", None),
         ("hq_location = [[London]], England", None),
         ("hq_location = [[Atlantisville, Ohio]]", None),
         ("revenue = [[Media, Pennsylvania]]", None),
