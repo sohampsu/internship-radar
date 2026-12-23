@@ -72,13 +72,13 @@ describe('reading tables', () => {
   })
 
   test.each([
-    ['2026-10-28', '2026-10-28'],
-    ['10/28', '2026-10-28'],
+    ['2026-09-14', '2026-09-14'],
+    ['9/14', '2026-09-14'],
     ['12/30', '2025-12-30'],
     ['1/5/27', '2027-01-05'],
-    ['Oct 28', '2026-10-28'],
+    ['Sep 14', '2026-09-14'],
     ['October 3rd, 2026', '2026-10-03'],
-    ['28 Oct 2026', '2026-10-28'],
+    ['14 Sep 2026', '2026-09-14'],
     ['13/40', null],
     ['soon', null],
   ])('reads the date %s', (text, day) => expect(readDay(text, NOW)).toBe(day))
@@ -123,39 +123,39 @@ describe('words and notes', () => {
   })
 
   test('dates and loose ends come out of a note', () => {
-    expect(readNote('Applied 10/28; rejected 10/30', 'closed', NOW)).toMatchObject({
-      appliedOn: '2026-10-28',
-      closedOn: '2026-10-30',
+    expect(readNote('Applied 9/14; rejected 9/25', 'closed', NOW)).toMatchObject({
+      appliedOn: '2026-09-14',
+      closedOn: '2026-09-25',
       toDo: [],
     })
-    expect(
-      readNote('Questionnaire requested 11/2, not answered yet', 'interview', NOW).toDo,
-    ).toEqual(['Questionnaire requested 11/2'])
-    expect(readNote('Recruiter reached out 12/14', 'interview', NOW).toDo).toEqual([])
+    expect(readNote('Writing sample requested 10/19, not sent yet', 'interview', NOW).toDo).toEqual(
+      ['Writing sample requested 10/19, not sent yet'],
+    )
+    expect(readNote('Hiring manager called 11/9', 'interview', NOW).toDo).toEqual([])
   })
 })
 
 describe('companies', () => {
   const find = companyFinder(
-    ['Vanguard', 'Andersen', 'PNC Financial Services', 'The Cigna Group'].map((name) => ({
+    ['Proseware', 'Davidsen', 'Woodgrove Financial Services', 'The Lucerne Group'].map((name) => ({
       id: name,
       name,
       size: 'unknown',
     })),
   )
   test.each([
-    ['vanguard ', 'Vanguard', true],
-    ['Vangaurd', 'Vanguard', false],
-    ['PNC', 'PNC Financial Services', true],
-    ['cigna', 'The Cigna Group', true],
+    ['proseware ', 'Proseware', true],
+    ['Prosewrae', 'Proseware', false],
+    ['Woodgrove', 'Woodgrove Financial Services', true],
+    ['lucerne', 'The Lucerne Group', true],
   ])('%s is read as %s', (typed, name, sure) => {
     expect(find(typed)).toMatchObject({ company: { name }, sure })
   })
   test('a different company with a similar name is left alone', () => {
-    expect(find('The Andersons')).toBeNull()
-    expect(find('Van')).toBeNull()
+    expect(find('The Davidsons')).toBeNull()
+    expect(find('Pro')).toBeNull()
   })
-  test('two swapped letters count as one slip', () => expect(slips('gaurd', 'guard', 2)).toBe(1))
+  test('two swapped letters count as one slip', () => expect(slips('wrae', 'ware', 2)).toBe(1))
 })
 
 describe('a whole sheet', () => {
@@ -188,16 +188,16 @@ describe('a whole sheet', () => {
     expect(by('Contoso Health').app.history).toEqual([
       { stage: 'applied', on: '' },
       { stage: 'interview', on: '' },
-      { stage: 'closed', on: '2026-12-03' },
+      { stage: 'closed', on: '2026-11-19' },
     ])
     expect(by('Fabrikam').app).toMatchObject({ stage: 'interview', lat: 42.358 })
-    expect(by('Fabrikam').app.tasks.map((t) => t.label)).toEqual(['Questionnaire from 10/12'])
-    expect(by('Tailspin Toys').app).toMatchObject({ appliedOn: '2026-10-27' })
-    expect(by('Tailspin Toys').app.tasks[0]!.label).toBe('Assessment, last reminder 12/13')
+    expect(by('Fabrikam').app.tasks.map((t) => t.label)).toEqual(['Essay from 9/21'])
+    expect(by('Tailspin Toys').app).toMatchObject({ appliedOn: '2026-09-08' })
+    expect(by('Tailspin Toys').app.tasks[0]!.label).toBe('Design quiz, last reminder 10/5')
     expect(by('Litware').remarks).toEqual(["Couldn't place “Atlantis, PA” on the map"])
     expect(by('Litware').app.interviews[0]).toMatchObject({
-      on: '2026-11-30',
-      format: 'Phone interview',
+      on: '2026-10-06',
+      format: 'Video interview',
     })
     expect(by('Wide World, Inc.').app.lat).toBe(43.425)
   })

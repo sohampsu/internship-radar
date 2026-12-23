@@ -20,9 +20,9 @@ test('a sheet is checked before it is brought in, and every row is explained', a
   await page.getByRole('button', { name: 'Bring in 6 applications' }).click()
 
   await expect(page.getByRole('heading', { name: 'No date set 2' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Questionnaire from 10/12' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Essay from 9/21' })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Questionnaire from 10/12' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Essay from 9/21' })).toBeVisible()
 })
 
 test('nothing about an application ever leaves the browser', async ({ page }) => {
@@ -32,7 +32,7 @@ test('nothing about an application ever leaves the browser', async ({ page }) =>
   })
   await bringIn(page)
   await page.getByRole('button', { name: /^Bring in 6/ }).click()
-  await page.getByRole('button', { name: 'Questionnaire from 10/12' }).click()
+  await page.getByRole('button', { name: 'Essay from 9/21' }).click()
   await page.getByRole('textbox', { name: 'Notes' }).fill('a private note about pay')
   for (const tab of ['Board', 'Table', 'Map', 'Stats', 'Due'])
     await page.getByRole('link', { name: tab, exact: true }).click()
@@ -92,7 +92,7 @@ test('a full copy and a spreadsheet can be saved, and the copy brought back', as
     buffer: Buffer.from(text),
   })
   await expect(page.getByText('Brought back 6 applications')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Questionnaire from 10/12' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Essay from 9/21' })).toBeVisible()
 })
 
 test('dates can be set and saved for a calendar', async ({ page }) => {
@@ -102,7 +102,7 @@ test('dates can be set and saved for a calendar', async ({ page }) => {
   const day = [due.getFullYear(), due.getMonth() + 1, due.getDate()]
     .map((n) => String(n).padStart(2, '0'))
     .join('-')
-  await page.getByLabel('When Questionnaire from 10/12 is due').fill(day)
+  await page.getByLabel('When Essay from 9/21 is due').fill(day)
   await expect(page.getByRole('heading', { name: 'Next 7 days 1' })).toBeVisible()
   await page.getByRole('button', { name: 'Import and export' }).click()
   const [file] = await Promise.all([
@@ -111,7 +111,7 @@ test('dates can be set and saved for a calendar', async ({ page }) => {
   ])
   const text = readFileSync(await file.path(), 'utf8')
   expect(text).toContain(`DTSTART;VALUE=DATE:${day.replaceAll('-', '')}`)
-  expect(text).toContain('SUMMARY:Questionnaire from 10/12 (Fabrikam)')
+  expect(text).toContain('SUMMARY:Essay from 9/21 (Fabrikam)')
 })
 
 test('a link from the listings fills in the rest', async ({ page }) => {

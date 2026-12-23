@@ -15,7 +15,7 @@ describe('jobKey agrees with the pipeline', () => {
 })
 
 it('refuses anything that is not a web link', () => {
-  for (const bad of ['', 'Rejected 12/9', 'javascript:alert(1)', 'mailto:a@b.co']) {
+  for (const bad of ['', 'Waiting to hear', 'javascript:alert(1)', 'mailto:a@b.co']) {
     expect(jobKey(bad)).toBeNull()
     expect(safeLink(bad)).toBeUndefined()
   }

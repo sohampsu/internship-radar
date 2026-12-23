@@ -47,7 +47,7 @@ export function writeTable(rows: (string | number | undefined)[][]): string {
 const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')
 
 /**
- * Read a date the way people type them: 2026-10-28, 10/28, 10/28/26, Oct 28, 28 Oct 2026.
+ * Read a date the way people type them: 2026-09-14, 9/14, 9/14/26, Sep 14, 14 Sep 2026.
  * One without a year is the most recent such day, because a sheet records what has happened.
  */
 export function readDay(text: string, now = today()): string | null {

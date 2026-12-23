@@ -95,7 +95,7 @@ def test_people_and_films_are_not_employers():
 
 @pytest.mark.parametrize(
     ("a", "b"),
-    [("W.W. Grainger", "W. W. Grainger, Inc."), ("The Andersons", "Andersons"),
+    [("W.W. Grainger", "W. W. Grainger, Inc."), ("The Trade Desk", "Trade Desk"),
      ("Toll Brothers", "Toll Brothers, Inc."), ("AT&T", "AT&T Inc."),
      ("Susquehanna International Group (SIG)", "Susquehanna International Group, LLP")],
 )  # fmt: skip

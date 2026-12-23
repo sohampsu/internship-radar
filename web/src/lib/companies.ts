@@ -60,7 +60,7 @@ export function companyFinder(companies: Iterable<Company>): (name: string) => C
     const key = core(name)
     const same = one(list.filter((c) => c.core === key))
     if (same) return { company: same, sure: true }
-    // Strict, because two real companies can be two letters apart: Andersen and The Andersons.
+    // Strict, because two real companies can be two letters apart: Davidsen and The Davidsons.
     const limit = key.length >= 16 ? 2 : key.length >= 6 ? 1 : 0
     if (!limit) return null
     const near = one(list.filter((c) => c.core[0] === key[0] && slips(c.core, key, limit) <= limit))

@@ -55,7 +55,7 @@ for (const theme of ['light', 'dark'] as const) {
         await check(page)
       }
       await page.goto('/#tracker')
-      await page.getByRole('button', { name: 'Questionnaire from 10/12' }).click()
+      await page.getByRole('button', { name: 'Essay from 9/21' }).click()
       await page.waitForTimeout(400)
       await check(page)
     })
