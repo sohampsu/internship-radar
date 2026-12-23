@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from pipeline.clean import clean_title, clean_url, job_key, short_id, slug, squash
+from pipeline.clean import clean_title, clean_url, company_id, job_key, short_id, squash
 from pipeline.models import Dropped, RawPosting, WorkMode
 
 
@@ -87,7 +87,7 @@ def merge(rows: list[RawPosting]) -> tuple[list[Merged], list[Dropped], dict[str
     for group in by_key.values():
         first = group[0][0]
         places = frozenset(squash(p).lower() for row, _, _ in group for p in row.locations)
-        by_content[(slug(first.company), _title_key(first.title), places)].append(group)
+        by_content[(company_id(first.company), _title_key(first.title), places)].append(group)
 
     openings: list[Merged] = []
     for groups in by_content.values():
@@ -115,6 +115,14 @@ def merge(rows: list[RawPosting]) -> tuple[list[Merged], list[Dropped], dict[str
                 drop(
                     row, "same job ID" if same_job else "same company, title and places", opening.id
                 )
+
+    # Show one name per company: the most common one, then the shortest.
+    names: dict[str, Counter[str]] = defaultdict(Counter)
+    for opening in openings:
+        names[company_id(opening.company)][opening.company] += 1
+    for opening in openings:
+        counts = names[company_id(opening.company)]
+        opening.company = min(counts, key=lambda n: (-counts[n], len(n), n))
 
     # A job that is open in any row is open.
     open_keys = {key for opening in openings for key in opening.keys}

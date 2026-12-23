@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 from pipeline.build import build
-from pipeline.clean import slug
+from pipeline.clean import company_id
 from pipeline.merge import merge
 from pipeline.place import Gazetteer
 from pipeline.publish import write_data, write_report, write_search
@@ -65,7 +65,7 @@ def _names_in(path: Path) -> set[str]:
     if not path.exists():
         return set()
     with path.open(encoding="utf-8", newline="") as f:
-        return {slug(row["company"]) for row in csv.DictReader(f)}
+        return {company_id(row["company"]) for row in csv.DictReader(f)}
 
 
 def _write_rows(path: Path, rows: list[dict]) -> None:
@@ -88,11 +88,14 @@ def run_sizes(args: argparse.Namespace) -> int:
     out = SIZES
     if args.new_only:
         out, known = RECENT_SIZES, _names_in(SIZES)
-        links = {name: found for name, found in links.items() if slug(name) not in known}
+        links = {name: found for name, found in links.items() if company_id(name) not in known}
 
-    rows, review = wikidata.look_up(links, Gazetteer().nearest_us_city)
+    rows, review, candidates = wikidata.look_up(links, Gazetteer().nearest_us_city)
     _write_rows(out, rows)
     _write_rows(ROOT / "build" / "size_review.csv", review)
+    (ROOT / "build" / "size_candidates.json").write_text(
+        json.dumps(candidates, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
     sized = sum(1 for row in rows if row["employees"])
     print(
         f"{len(links)} companies: {len(rows)} matched, {sized} with a headcount, "

@@ -1,8 +1,9 @@
 """Company facts from Wikidata, with Wikipedia's infobox as a second source for headcount.
 
 Both are free, need no sign-up and are updated by the public. A company is only matched when
-the evidence is strong: the same website, or an exact name that belongs to one company. A
-near miss is written to the review file and stays "size unknown".
+the evidence is strong: the same website, or an exact name that clearly belongs to one
+company. A near miss is written to the review file and stays "size unknown". So does a
+headcount that is years old, because a small company can grow tenfold in that time.
 """
 
 from __future__ import annotations
@@ -10,7 +11,8 @@ from __future__ import annotations
 import re
 import time
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from datetime import date
 from urllib.parse import urlsplit
 
 import httpx
@@ -21,10 +23,27 @@ WIKIPEDIA = "https://en.wikipedia.org/w/api.php"
 AGENT = "InternshipRadar/0.1 (https://github.com/sohampsu/internship-radar)"
 
 EMPLOYEES, WEBSITE, INCEPTION, HEADQUARTERS, INDUSTRY = "P1128", "P856", "P571", "P159", "P452"
-KIND, POINT_IN_TIME, COORDINATES, COUNTRY = "P31", "P585", "P625", "P17"
-# Only companies and other employers have these: legal form, stock exchange, parent company.
-EMPLOYER_SIGNS = (EMPLOYEES, INDUSTRY, HEADQUARTERS, "P1454", "P414", "P749", "P169", "P1128")
-NOT_EMPLOYERS = {"Q5", "Q4167410", "Q101352", "Q202444", "Q11424", "Q482994", "Q7889", "Q571"}
+KIND, POINT_IN_TIME, ENDED, COORDINATES = "P31", "P585", "P582", "P625"
+COUNTRY, PART_OF = "P17", "P131"
+# Statements that companies have and people, films or towns don't: headcount, industry,
+# headquarters, legal form, stock exchange, parent company, chief executive.
+EMPLOYER_SIGNS = (EMPLOYEES, INDUSTRY, HEADQUARTERS, "P1454", "P414", "P749", "P169")
+_EMPLOYER_WORDS = re.compile(
+    r"\b(?:company|firm|corporation|conglomerate|manufacturer|retailer|bank|insurer|business|startup"
+    r"|contractor|developer and publisher|provider|holding|subsidiary|enterprise|operator|chain"
+    r"|credit union|nonprofit|laboratory|hedge fund|consultancy|university|agency)\b",
+    re.I,
+)
+# Human, disambiguation page, family name, given name, film, album, video game, book, category.
+NOT_EMPLOYERS = {
+    "Q5", "Q4167410", "Q101352", "Q202444", "Q12308941", "Q11879590", "Q11424", "Q482994",
+    "Q7889", "Q571", "Q4167836", "Q13442814", "Q13406463",
+}  # fmt: skip
+# Tried only when the plain name finds nothing: "KLA" is listed as "KLA Corporation".
+ENDINGS = (" Inc", " Corporation", " Group", " Technologies", " Industries", " Holdings", " Labs")
+
+THIS_YEAR = date.today().year
+FRESH_YEARS = 4
 
 _SUFFIX = re.compile(
     r"\b(?:incorporated|inc|corporation|corp|company|co|limited|ltd|llc|llp|lp|plc|ag|sa|se|nv"
@@ -45,12 +64,12 @@ HIRING_HOSTS = (
 
 
 def plain(name: str) -> str:
-    """A name with case, punctuation and legal endings removed, for comparing."""
+    """A name with case, punctuation, spaces and legal endings removed, for comparing."""
     name = re.sub(r"\(.*?\)", " ", name.lower()).replace("&", " and ")
-    name = re.sub(r"[^a-z0-9 ]+", " ", name.replace("'", "").replace(".", ""))
-    # "W. W. Grainger" and "W.W. Grainger" are the same name.
-    name = re.sub(r"\b([a-z]) +(?=[a-z]\b)", r"\1", " ".join(name.split()))
-    return " ".join(_SUFFIX.sub(" ", name).split()) or name
+    name = re.sub(r"\.(?:com|ai|io)\b", " ", name)
+    name = re.sub(r"[^a-z0-9 ]+", " ", name.replace("'", "").replace("’", "").replace(".", ""))
+    shorter = "".join(_SUFFIX.sub(" ", " ".join(name.split())).split())
+    return shorter or "".join(name.split())
 
 
 def domain(url: str) -> str:
@@ -59,6 +78,10 @@ def domain(url: str) -> str:
     parts = host.removeprefix("www.").split(".")
     keep = 3 if len(parts) > 2 and parts[-2] in ("co", "com", "ac", "org") else 2
     return ".".join(parts[-keep:])
+
+
+def site_name(url: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", domain(url).split(".")[0])
 
 
 def handles(links: Iterable[str]) -> tuple[set[str], set[str]]:
@@ -73,36 +96,50 @@ def handles(links: Iterable[str]) -> tuple[set[str], set[str]]:
             continue
         label = host.removesuffix(system).strip(".").split(".")[0]
         label = re.sub(r"^(?:careers?|jobs?|uscareers|external|apply)-", "", label)
-        if system in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com",
-                      "rippling.com", "workable.com", "jobvite.com"):  # fmt: skip
+        if system in _NAME_IN_PATH:
             label = next((s for s in parts.path.split("/") if s), "")
         names.add(re.sub(r"[^a-z0-9]", "", label.lower()))
     return own, names - {"", "jobs", "careers", "embed", "apply", "recruiting", "ats"}
 
 
+_NAME_IN_PATH = (
+    "greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com", "rippling.com",
+    "workable.com", "jobvite.com",
+)  # fmt: skip
+
+
 @dataclass
 class Facts:
+    """What we keep from one Wikidata record."""
+
     qid: str
     name: str
     description: str = ""
-    names: set[str] = field(default_factory=set)
-    employees: int | None = None
-    as_of: str | None = None
+    names: list[str] = field(default_factory=list)
+    """The main name first, then other names, all in plain form."""
+    counts: list[tuple[int, int]] = field(default_factory=list)
+    """Headcounts as (year, people). Year 0 means undated."""
+    box: tuple[int, int] | None = None
+    """The same, from the Wikipedia infobox."""
     website: str | None = None
     founded: int | None = None
     hq_id: str | None = None
+    hq: str | None = None
     industry_id: str | None = None
+    industry: str | None = None
     wikipedia: str | None = None
     is_employer: bool = False
     sitelinks: int = 0
 
 
 def _values(entity: dict, prop: str) -> list[dict]:
-    """Statements for a property: preferred ones if any are marked, never deprecated ones."""
+    """Current statements for a property: preferred ones if any are marked, never deprecated."""
     rows = [
         s
         for s in entity.get("claims", {}).get(prop, [])
-        if s.get("rank") != "deprecated" and s["mainsnak"].get("snaktype") == "value"
+        if s.get("rank") != "deprecated"
+        and s["mainsnak"].get("snaktype") == "value"
+        and not s.get("qualifiers", {}).get(ENDED)
     ]
     preferred = [s for s in rows if s.get("rank") == "preferred"]
     return preferred or rows
@@ -112,81 +149,138 @@ def _value(statement: dict):
     return statement["mainsnak"]["datavalue"]["value"]
 
 
-def _year(value: dict) -> int | None:
+def _item(entity: dict | None, prop: str) -> str | None:
+    rows = _values(entity or {}, prop)
+    return _value(rows[0]).get("id") if rows else None
+
+
+def _text(entity: dict | None, kind: str) -> str:
+    """The English text, or the one marked as the same in every language."""
+    texts = (entity or {}).get(kind, {})
+    return (texts.get("en") or texts.get("mul") or {}).get("value", "")
+
+
+def _year(value: dict) -> int:
     match = re.match(r"^\+?(\d{4})-", value.get("time", ""))
-    return int(match[1]) if match else None
+    return int(match[1]) if match else 0
 
 
 def _when(statement: dict) -> int:
     dates = statement.get("qualifiers", {}).get(POINT_IN_TIME, [])
-    years = [_year(d["datavalue"]["value"]) for d in dates if d.get("snaktype") == "value"]
-    return max((y for y in years if y), default=0)
+    return max(
+        (_year(d["datavalue"]["value"]) for d in dates if d.get("snaktype") == "value"), default=0
+    )
 
 
 def read_entity(entity: dict) -> Facts:
     """Pull the facts we use out of one Wikidata record."""
-    label = entity.get("labels", {}).get("en", {}).get("value", "")
-    aliases = [a["value"] for a in entity.get("aliases", {}).get("en", [])]
-    facts = Facts(
-        qid=entity["id"],
-        name=label,
-        description=entity.get("descriptions", {}).get("en", {}).get("value", ""),
-        names={plain(n) for n in [label, *aliases] if n},
-        wikipedia=entity.get("sitelinks", {}).get("enwiki", {}).get("title"),
-        sitelinks=len(entity.get("sitelinks", {})),
-    )
-    if counts := _values(entity, EMPLOYEES):
-        newest = max(counts, key=_when)
-        amount = int(float(_value(newest)["amount"]))
-        if amount > 0:
-            facts.employees = amount
-            facts.as_of = str(_when(newest) or "") or None
-    if sites := _values(entity, WEBSITE):
-        facts.website = _value(sites[0])
-    if dates := _values(entity, INCEPTION):
-        facts.founded = _year(_value(dates[0]))
-    if places := _values(entity, HEADQUARTERS):
-        facts.hq_id = _value(places[-1]).get("id")
-    if industries := _values(entity, INDUSTRY):
-        facts.industry_id = _value(industries[0]).get("id")
+    name = _text(entity, "labels")
+    aliases = entity.get("aliases", {})
+    others = [a["value"] for lang in ("en", "mul") for a in aliases.get(lang, [])]
+    description = _text(entity, "descriptions")
     kinds = {_value(s).get("id") for s in _values(entity, KIND)}
     signs = any(entity.get("claims", {}).get(p) for p in EMPLOYER_SIGNS)
-    facts.is_employer = signs and not kinds & NOT_EMPLOYERS
-    return facts
+    sites, founded = _values(entity, WEBSITE), _values(entity, INCEPTION)
+    return Facts(
+        qid=entity["id"],
+        name=name,
+        description=description,
+        names=list(dict.fromkeys(plain(n) for n in [name, *others] if n)),
+        counts=[
+            (_when(s), int(float(_value(s)["amount"])))
+            for s in _values(entity, EMPLOYEES)
+            if float(_value(s)["amount"]) > 0
+        ],
+        website=_value(sites[0]) if sites else None,
+        founded=(_year(_value(founded[0])) or None) if founded else None,
+        hq_id=_item(entity, HEADQUARTERS),
+        industry_id=_item(entity, INDUSTRY),
+        wikipedia=entity.get("sitelinks", {}).get("enwiki", {}).get("title"),
+        sitelinks=len(entity.get("sitelinks", {})),
+        is_employer=(signs or bool(_EMPLOYER_WORDS.search(description)))
+        and not kinds & NOT_EMPLOYERS,
+    )
+
+
+def headcount(facts: Facts, this_year: int = THIS_YEAR) -> tuple[int, int, str] | None:
+    """The most recent trustworthy headcount as (people, year, source), or None.
+
+    A dated figure must be recent. An older one still counts for a very large employer, since
+    those stay in the top size group. An undated one is only taken from Wikipedia, whose
+    infoboxes are kept current, or for a very large employer.
+    """
+    options = [(year, people, "Wikidata") for year, people in facts.counts]
+    if facts.box:
+        options.append((*facts.box, "Wikipedia"))
+    good = []
+    for year, people, source in options:
+        fresh = year >= this_year - FRESH_YEARS
+        if fresh or people > 15_000 or (not year and source == "Wikipedia"):
+            good.append((year or this_year - FRESH_YEARS, people, source, year))
+    if not good:
+        return None
+    _, people, source, year = max(good, key=lambda g: (g[0], g[2] == "Wikipedia"))
+    return people, year, source
+
+
+_PUBLIC_SITE = re.compile(r"\.(?:edu|gov|mil)$")
+_PUBLIC_NAME = re.compile(
+    r"universit|college|school|institute|laborator|state of|city of|county|authority|federal"
+    r"|department|national|administration|commission",
+    re.I,
+)
 
 
 def choose(
     name: str, own: set[str], hiring: set[str], candidates: list[Facts]
 ) -> tuple[Facts | None, str]:
     """Pick the matching company, or explain why none is good enough."""
-    employers = [c for c in candidates if c.is_employer]
-    same_site = [c for c in employers if c.website and domain(c.website) in own]
-    wanted = {plain(name)}
-    if inside := re.search(r"\((.+?)\)", name):
-        wanted.add(plain(inside[1]))
+    wanted = plain(name)
+    employers = [
+        c
+        for c in candidates
+        if c.is_employer
+        # "Haskell" the builder is not Haskell University, and "MBDA" is not an agency.
+        and (not _PUBLIC_SITE.search(domain(c.website or "")) or _PUBLIC_NAME.search(name))
+    ]
 
-    def close(c: Facts) -> bool:
-        return any(fuzz.token_set_ratio(a, b) >= 85 for a in wanted for b in c.names)
+    def similar(c: Facts) -> bool:
+        return any(wanted in n or n in wanted or fuzz.ratio(wanted, n) >= 88 for n in c.names if n)
 
     # A website match still needs a similar name, since brands share their parent's site.
-    if related := [c for c in same_site if close(c)]:
-        return max(related, key=lambda c: (bool(c.names & wanted), c.sitelinks)), "website"
+    if same_site := [c for c in employers if c.website and domain(c.website) in own and similar(c)]:
+        return max(same_site, key=lambda c: (wanted in c.names, c.sitelinks)), "website"
 
-    exact = [c for c in employers if c.names & {plain(name)}]
-    with_handle = [
-        c
-        for c in exact
-        if c.website and re.sub(r"[^a-z0-9]", "", domain(c.website).split(".")[0]) in hiring
-    ]
-    if len(with_handle) == 1:
-        return with_handle[0], "name and hiring page"
-    if own and exact and any(c.website for c in exact):
-        return None, "name matches, but the website is different"
-    if len(exact) == 1:
-        return exact[0], "exact name"
-    if len(exact) > 1:
+    exact = [c for c in employers if wanted in c.names]
+    if hired := [c for c in exact if c.website and site_name(c.website) in hiring]:
+        return max(hired, key=lambda c: c.sitelinks), "name and hiring page"
+    if not exact:
+        return None, "no exact match"
+
+    # Subsidiaries often carry the parent's name. The parent is far better known.
+    exact.sort(key=lambda c: (c.names[0] == wanted, c.sitelinks), reverse=True)
+    best, rest = exact[0], exact[1:]
+    if best.names[0] != wanted:
+        # Known by this name but called something else, such as "Teledyne" for one Teledyne
+        # company of many. Only a full name that nobody else starts with is safe.
+        others = [c for c in employers if c is not best and c.names[0].startswith(wanted)]
+        if len(wanted) <= 4 or others or rest:
+            return None, "only another name matches"
+    if rest and not (best.wikipedia and best.sitelinks >= 4 * max(c.sitelinks for c in rest)):
         return None, "several companies share this name"
-    return None, "no exact match"
+
+    def fits(site: str) -> bool:
+        hiring_site = site_name(site)
+        return hiring_site in (wanted, site_name(best.website or "")) or (
+            len(wanted) >= 6 and wanted in hiring_site
+        )
+
+    if own and best.website and not any(map(fits, own)):
+        # Its hiring page is somewhere else. Fine for a household name, risky otherwise.
+        if best.sitelinks < 12:
+            return None, "name matches, but the website is different"
+        return best, "well-known name"
+    return best, "exact name"
 
 
 _TEMPLATE = re.compile(r"\{\{[^{}]*\}\}")
@@ -249,14 +343,14 @@ class Client:
 
     def search(self, name: str) -> list[str]:
         data = self.get(WIKIDATA, action="wbsearchentities", search=name, language="en",
-                        type="item", limit=8)  # fmt: skip
+                        type="item", limit=10)  # fmt: skip
         return [hit["id"] for hit in data.get("search", [])]
 
     def entities(self, ids: Iterable[str], props: str) -> dict[str, dict]:
         ids, found = sorted(set(ids)), {}
         for i in range(0, len(ids), 50):
             data = self.get(WIKIDATA, action="wbgetentities", ids="|".join(ids[i : i + 50]),
-                            props=props, languages="en")  # fmt: skip
+                            props=props, languages="en|mul")  # fmt: skip
             found.update({k: v for k, v in data["entities"].items() if "missing" not in v})
         return found
 
@@ -272,92 +366,124 @@ class Client:
         return found
 
 
+Locate = Callable[[str, float, float], str | None]
+
+
+def _add_places(facts: Iterable[Facts], locate: Locate, client: Client) -> None:
+    """Fill in headquarters and industry names.
+
+    Headquarters are sometimes a building. In that case walk up through what it is part of
+    until a US city we know turns up.
+    """
+    facts = list(facts)
+    props = "labels|claims"
+    known = client.entities({i for f in facts for i in (f.hq_id, f.industry_id) if i}, props)
+    for _ in range(3):
+        parents = {_item(e, PART_OF) for e in known.values()} - known.keys() - {None}
+        if not parents:
+            break
+        known |= client.entities(parents, props)
+    countries = {_item(e, COUNTRY) for e in known.values()} - known.keys() - {None}
+    known |= client.entities(countries, "labels")
+
+    def city(qid: str | None) -> str | None:
+        first = _text(known.get(qid or ""), "labels")
+        nation = _text(known.get(_item(known.get(qid or ""), COUNTRY) or ""), "labels")
+        for _ in range(5):
+            entity = known.get(qid or "")
+            if not entity:
+                break
+            if points := _values(entity, COORDINATES):
+                point = _value(points[0])
+                if here := locate(_text(entity, "labels"), point["latitude"], point["longitude"]):
+                    return here
+            qid = _item(entity, PART_OF)
+        if nation in ("United States", ""):
+            return None
+        return f"{first}, {nation}" if first != nation else first
+
+    for f in facts:
+        f.hq = city(f.hq_id)
+        f.industry = _text(known.get(f.industry_id or ""), "labels") or None
+
+
 def look_up(
     links_by_company: dict[str, list[str]],
-    locate: Callable[[str, float, float], str | None],
+    locate: Locate,
     client: Client | None = None,
     log: Callable[[str], None] = print,
-) -> tuple[list[dict], list[dict]]:
-    """Return rows for reference/company_sizes.csv, and the near misses to review.
+) -> tuple[list[dict], list[dict], dict[str, list[dict]]]:
+    """Return rows for reference/company_sizes.csv, near misses to review, and every candidate.
 
     `locate` turns a city name and its coordinates into "City, ST" when it is in the US.
     """
     client = client or Client()
-    ids: dict[str, list[str]] = {}
-    for count, name in enumerate(sorted(links_by_company), 1):
-        short = re.sub(r"\s*\(.*?\)", "", name).strip()
-        found = client.search(short)
-        if not found and (trimmed := plain(short)) != short.lower():
-            found = client.search(trimmed)
-        ids[name] = found
-        if count % 100 == 0:
-            log(f"searched {count} of {len(links_by_company)} companies")
+    seen: dict[str, Facts] = {}
+    candidates: dict[str, list[Facts]] = {name: [] for name in links_by_company}
 
-    props = "labels|aliases|descriptions|claims|sitelinks"
-    entities = client.entities((i for found in ids.values() for i in found), props)
-    facts = {qid: read_entity(entity) for qid, entity in entities.items()}
+    def search(names: Iterable[str], endings: tuple[str, ...]) -> None:
+        found: dict[str, list[str]] = {}
+        for count, name in enumerate(names, 1):
+            short = re.sub(r"\s*\(.*?\)|,?\s+Inc\.?$", "", name).strip()
+            found[name] = [qid for ending in endings for qid in client.search(short + ending)]
+            if count % 100 == 0:
+                log(f"searched {count} companies")
+        wanted = {qid for ids in found.values() for qid in ids} - seen.keys()
+        props = "labels|aliases|descriptions|claims|sitelinks"
+        for qid, entity in client.entities(wanted, props).items():
+            seen[qid] = read_entity(entity)
+        for name, ids in found.items():
+            known = {c.qid for c in candidates[name]}
+            candidates[name] += [
+                seen[i] for i in dict.fromkeys(ids) if i in seen and i not in known
+            ]
 
-    matches: dict[str, tuple[Facts, str]] = {}
-    review: list[dict] = []
-    for name, found in ids.items():
-        candidates = [facts[i] for i in found if i in facts]
-        match, reason = choose(name, *handles(links_by_company[name]), candidates)
-        if match:
-            matches[name] = (match, reason)
-        else:
-            nearest = "; ".join(f"{c.name} ({c.description})" for c in candidates[:3])
+    def match(name: str) -> tuple[Facts | None, str]:
+        return choose(name, *handles(links_by_company[name]), candidates[name])
+
+    search(sorted(links_by_company), ("",))
+    search([n for n in sorted(links_by_company) if not match(n)[0]], ENDINGS)
+
+    matches = {name: match(name) for name in links_by_company}
+    chosen = {m.qid: m for m, _ in matches.values() if m}
+    boxes = client.lead_sections(m.wikipedia for m in chosen.values() if m.wikipedia)
+    for m in chosen.values():
+        if found := infobox_employees(boxes.get(m.wikipedia or "", "")):
+            m.box = (int(found[1] or 0), found[0])
+    _add_places(chosen.values(), locate, client)
+
+    rows, review = [], []
+    for name in sorted(links_by_company, key=str.lower):
+        m, reason = matches[name]
+        if not m:
+            nearest = "; ".join(f"{c.qid} {c.name} ({c.description})" for c in candidates[name][:4])
             review.append({"company": name, "reason": reason, "nearest": nearest})
+            continue
+        rows.append(row_for(name, m, reason))
+        if not rows[-1]["employees"] and (m.counts or m.box):
+            old = "; ".join(f"{people} in {year or 'no date'}" for year, people in m.counts)
+            review.append({"company": name, "reason": "headcount too old", "nearest": old})
+    everything = {n: [asdict(c) for c in found if c.is_employer] for n, found in candidates.items()}
+    return rows, review, everything
 
-    missing = [m.wikipedia for m, _ in matches.values() if not m.employees and m.wikipedia]
-    boxes = {t: infobox_employees(text) for t, text in client.lead_sections(missing).items()}
-    linked = {i for m, _ in matches.values() for i in (m.hq_id, m.industry_id) if i}
-    context = client.entities(linked, "labels|claims")
-    countries = client.entities(
-        {
-            _value(rows[0])["id"]
-            for entity in context.values()
-            if (rows := _values(entity, COUNTRY)) and _value(rows[0]).get("id")
-        },
-        "labels",
-    )
 
-    def label(entity: dict | None) -> str | None:
-        return (entity or {}).get("labels", {}).get("en", {}).get("value")
-
-    def headquarters(qid: str | None) -> str | None:
-        entity = context.get(qid or "")
-        if not (city := label(entity)):
-            return None
-        if points := _values(entity, COORDINATES):
-            point = _value(points[0])
-            if here := locate(city, point["latitude"], point["longitude"]):
-                return here
-        rows = _values(entity, COUNTRY)
-        country = label(countries.get(_value(rows[0])["id"])) if rows else None
-        return f"{city}, {country}" if country and country != city else city
-
-    rows = []
-    for name, (match, reason) in sorted(matches.items(), key=lambda item: item[0].lower()):
-        employees, as_of = match.employees, match.as_of
-        source, url = "Wikidata", f"https://www.wikidata.org/wiki/{match.qid}"
-        if not employees and (box := boxes.get(match.wikipedia or "")):
-            employees, as_of = box
-            page = (match.wikipedia or "").replace(" ", "_")
-            source, url = "Wikipedia", f"https://en.wikipedia.org/wiki/{page}"
-        rows.append(
-            {
-                "company": name,
-                "employees": employees or "",
-                "as_of": as_of or "",
-                "hq": headquarters(match.hq_id) or "",
-                "industry": label(context.get(match.industry_id or "")) or "",
-                "founded": match.founded or "",
-                "website": match.website or "",
-                "source": source,
-                "source_url": url,
-                "matched_to": match.name,
-                "matched_by": reason,
-                "description": match.description,
-            }
-        )
-    return rows, review
+def row_for(name: str, m: Facts, reason: str) -> dict:
+    people, year, source = headcount(m) or (0, 0, "Wikidata")
+    page = (m.wikipedia or "").replace(" ", "_")
+    wikipedia = f"https://en.wikipedia.org/wiki/{page}"
+    return {
+        "company": name,
+        "employees": people or "",
+        "as_of": year or "",
+        "hq": m.hq or "",
+        "industry": m.industry or "",
+        "founded": m.founded or "",
+        "website": m.website or "",
+        "source": source,
+        "source_url": wikipedia
+        if source == "Wikipedia"
+        else f"https://www.wikidata.org/wiki/{m.qid}",
+        "matched_to": m.name,
+        "matched_by": reason,
+        "description": m.description,
+    }

@@ -5,6 +5,7 @@ from pipeline.sources.wikidata import (
     choose,
     domain,
     handles,
+    headcount,
     infobox_employees,
     look_up,
     plain,
@@ -42,20 +43,41 @@ def entity(qid="Q1", name="Example", **claims):
     }
 
 
-def test_the_newest_headcount_is_used():
-    facts = read_entity(entity(P1128=[quantity(900, 2012), quantity(2400, 2023), quantity(50)]))
-    assert (facts.employees, facts.as_of) == (2400, "2023")
-
-
-def test_preferred_beats_newest_and_deprecated_is_ignored():
+def test_deprecated_counts_are_ignored_and_preferred_ones_win():
     rows = [quantity(100, 2024, "deprecated"), quantity(300, 2020, "preferred"), quantity(9, 2023)]
-    assert read_entity(entity(P1128=rows)).employees == 300
+    assert read_entity(entity(P1128=rows)).counts == [(2020, 300)]
+
+
+def test_names_marked_as_the_same_in_every_language_are_read():
+    record = entity()
+    record["labels"] = {"mul": {"value": "Amtrak"}}
+    assert read_entity(record).name == "Amtrak"
+
+
+@pytest.mark.parametrize(
+    ("counts", "box", "expected"),
+    [
+        ([(2019, 900), (2025, 2400)], None, (2400, 2025, "Wikidata")),
+        ([(2023, 900)], (2026, 1100), (1100, 2026, "Wikipedia")),
+        # 18 people in 2021 says nothing about a space startup in 2026.
+        ([(2021, 18)], None, None),
+        ([(0, 1440)], None, None),
+        ([], (0, 450), (450, 0, "Wikipedia")),
+        # A giant stays in the top group whatever the year.
+        ([(2012, 134_900)], None, (134_900, 2012, "Wikidata")),
+        ([(0, 40_000)], (2020, 900), (40_000, 0, "Wikidata")),
+    ],
+)
+def test_headcount_must_be_recent_or_very_large(counts, box, expected):
+    facts = Facts(qid="Q1", name="Example", counts=counts, box=box)
+    assert headcount(facts, this_year=2026) == expected
 
 
 def test_people_and_films_are_not_employers():
     person = entity(P31=[link_to("Q5")], P452=[link_to("Q9")])
     assert not read_entity(person).is_employer
-    assert not read_entity(entity(P856=[text("https://e.co")])).is_employer
+    film = {**entity(P856=[text("https://e.co")]), "descriptions": {"en": {"value": "2003 film"}}}
+    assert not read_entity(film).is_employer
     assert read_entity(entity(P452=[link_to("Q9")])).is_employer
 
 
@@ -84,30 +106,56 @@ def test_domain_and_handles():
     assert names == {"nvidia", "gusto", "sig"}
 
 
-def company(name, website=None, qid="Q1", employer=True):
-    return Facts(qid=qid, name=name, names={plain(name)}, website=website, is_employer=employer)
+def company(name, website=None, qid="Q1", links=3, also=(), wikipedia="Page"):
+    return Facts(qid=qid, name=name, names=[plain(name), *map(plain, also)], website=website,
+                 is_employer=True, sitelinks=links, wikipedia=wikipedia)  # fmt: skip
 
 
 def test_website_match_wins():
     right = company("Amtrak", "https://www.amtrak.com/", "Q1")
-    wrong = company("Amtrak", "https://other.example", "Q2")
+    wrong = company("Amtrak", "https://other.example", "Q2", links=90)
     assert choose("Amtrak", {"amtrak.com"}, set(), [wrong, right]) == (right, "website")
 
 
-def test_a_shared_name_needs_more_evidence():
+def test_the_parent_beats_its_subsidiaries():
+    parent = company("Amgen", qid="Q1", links=30)
+    branch = company("Amgen", qid="Q2", links=0, wikipedia=None)
+    assert choose("Amgen", set(), set(), [branch, parent]) == (parent, "exact name")
+
+
+def test_two_similar_companies_are_left_unmatched():
     a, b = company("Ramp", "https://ramp.com", "Q1"), company("Ramp", "https://ramp.org", "Q2")
     assert choose("Ramp", set(), {"ramp"}, [a])[0] is a
     assert choose("Ramp", set(), {"other"}, [a, b]) == (None, "several companies share this name")
 
 
-def test_a_different_website_is_a_near_miss_not_a_match():
-    found, reason = choose("Apex", {"apexspace.com"}, set(), [company("Apex", "https://apex.org")])
-    assert found is None
-    assert reason == "name matches, but the website is different"
+def test_a_different_website_is_a_near_miss_unless_the_name_is_famous():
+    apex = company("Apex", "https://apex.org")
+    assert choose("Apex", {"apexspace.com"}, set(), [apex]) == (
+        None, "name matches, but the website is different")  # fmt: skip
+    goldman = company("Goldman Sachs", "https://www.goldmansachs.com", links=60)
+    assert choose("Goldman Sachs", {"gs.com"}, set(), [goldman])[0] is goldman
 
 
-def test_an_unrelated_name_is_never_used():
-    assert choose("Netic", set(), set(), [company("Netic Systems")])[0] is None
+@pytest.mark.parametrize(
+    ("name", "hiring", "record"),
+    [
+        ("Haskell", {"haskell"}, company("Haskell Indian Nations University",
+                                         "https://haskell.edu", also=["Haskell"])),
+        ("MBDA", {"mbda"}, company("Minority Business Development Agency",
+                                   "https://www.mbda.gov", also=["MBDA"])),
+        ("SRC, Inc", set(), company("Royal Society of Canada", also=["SRC"])),
+        ("Netic", set(), company("Netic Systems")),
+    ],
+)  # fmt: skip
+def test_mistakes_the_first_version_made_stay_fixed(name, hiring, record):
+    assert choose(name, set(), hiring, [record])[0] is None
+
+
+def test_one_of_several_teledynes_is_not_teledyne():
+    e2v = company("Teledyne e2v", also=["Teledyne"])
+    parent = company("Teledyne Technologies", qid="Q2", links=20)
+    assert choose("Teledyne", set(), set(), [e2v, parent])[0] is None
 
 
 @pytest.mark.parametrize(
@@ -130,30 +178,39 @@ def test_infobox_employees(wikitext, expected):
 class FakeClient:
     def __init__(self):
         self.records = {
-            "Q1": entity("Q1", "Example", P1128=[quantity(400, 2024)], P159=[link_to("Q7")],
+            "Q1": entity("Q1", "Example", P1128=[quantity(400, 2099)], P159=[link_to("Q6")],
                          P452=[link_to("Q8")], P856=[text("https://example.com")]),
-            "Q2": entity("Q2", "Second", P452=[link_to("Q8")]),
+            "Q2": entity("Q2", "Second Corporation", P452=[link_to("Q8")]),
+            # Headquarters given as a building, which is in a town.
+            "Q6": {"id": "Q6", "labels": {"en": {"value": "One Example Plaza"}}, "claims": {
+                "P131": [link_to("Q7")],
+                "P625": [text({"latitude": 39.9, "longitude": -75.4})]}},
             "Q7": {"id": "Q7", "labels": {"en": {"value": "Media"}}, "claims": {
                 "P625": [text({"latitude": 39.9, "longitude": -75.4})]}},
             "Q8": {"id": "Q8", "labels": {"en": {"value": "software industry"}}, "claims": {}},
         }  # fmt: skip
 
     def search(self, name):
-        return {"Example Co": ["Q1"], "Second": ["Q2"]}.get(name, [])
+        return {"Example Co": ["Q1"], "Second Corporation": ["Q2"]}.get(name, [])
 
     def entities(self, ids, props):
         return {i: self.records[i] for i in ids if i in self.records}
 
     def lead_sections(self, titles):
-        return {"Second": "| num_employees = 75 (2022)\n}}"} if "Second" in titles else {}
+        box = "| num_employees = 75\n}}"
+        return {t: box for t in titles if t == "Second Corporation"}
 
 
 def test_look_up_end_to_end():
     links = {"Example Co": ["https://example.com/jobs/1"], "Second": [], "Unknown LLC": []}
-    rows, review = look_up(links, lambda city, lat, lng: f"{city}, PA", FakeClient(), log=str)
+    locate = {"Media": "Media, PA"}
+    rows, review, candidates = look_up(
+        links, lambda city, lat, lng: locate.get(city), FakeClient(), log=str
+    )
     first, second = rows
     assert (first["employees"], first["hq"], first["industry"]) == (
         400, "Media, PA", "software industry")  # fmt: skip
     assert first["matched_by"] == "website"
     assert (second["employees"], second["source"]) == (75, "Wikipedia")
     assert [r["company"] for r in review] == ["Unknown LLC"]
+    assert candidates["Second"][0]["qid"] == "Q2"

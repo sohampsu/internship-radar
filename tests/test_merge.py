@@ -83,3 +83,22 @@ def test_every_row_is_accounted_for():
     openings, dropped, _ = merge(rows)
     assert len(rows) == len(openings) + len(dropped)
     assert all(d.reason for d in dropped)
+
+
+def test_a_company_written_two_ways_is_one_company():
+    openings, _, _ = merge(
+        [
+            row("https://example.com/jobs/1", company="Susquehanna International Group (SIG)"),
+            row(
+                "https://example.com/jobs/2",
+                company="Susquehanna International Group",
+                title="Trader",
+            ),
+            row(
+                "https://example.com/jobs/3",
+                company="Susquehanna International Group",
+                title="Quant",
+            ),
+        ]
+    )
+    assert {o.company for o in openings} == {"Susquehanna International Group"}

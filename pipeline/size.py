@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from pipeline.clean import slug
+from pipeline.clean import company_id
 from pipeline.models import Company
 
 REFERENCE = Path(__file__).parent.parent / "reference"
@@ -45,18 +45,18 @@ def load_companies(
     `recent` holds companies looked up since then, which nobody has reviewed yet.
     reference/company_fixes.csv is kept by hand and always wins.
     """
-    facts = {slug(r["company"]): r for r in _read(recent)} if recent else {}
-    facts |= {slug(r["company"]): r for r in _read(reference / "company_sizes.csv")}
-    fixes = {slug(r["company"]): r for r in _read(reference / "company_fixes.csv")}
+    facts = {company_id(r["company"]): r for r in _read(recent)} if recent else {}
+    facts |= {company_id(r["company"]): r for r in _read(reference / "company_sizes.csv")}
+    fixes = {company_id(r["company"]): r for r in _read(reference / "company_fixes.csv")}
     companies = []
     for name in sorted(set(names), key=str.lower):
-        row = dict(facts.get(slug(name), {}))
-        row.update({k: v for k, v in fixes.get(slug(name), {}).items() if v})
+        row = dict(facts.get(company_id(name), {}))
+        row.update({k: v for k, v in fixes.get(company_id(name), {}).items() if v})
         employees = int(row["employees"]) if row.get("employees") else None
         size = row.get("size_range") or (range_for(employees) if employees else None)
         companies.append(
             Company(
-                id=slug(name),
+                id=company_id(name),
                 name=name,
                 size_range=size,
                 employees=employees,

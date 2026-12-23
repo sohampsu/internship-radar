@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pipeline.check import Result, check
-from pipeline.clean import slug
+from pipeline.clean import company_id, slug
 from pipeline.label import degrees_for, roles_for
 from pipeline.merge import merge
 from pipeline.models import Company, Dropped, Place, Posting, Precision, RawPosting
@@ -67,7 +67,7 @@ def build(
             Posting(
                 id=opening.id,
                 title=opening.title,
-                company_id=slug(opening.company),
+                company_id=company_id(opening.company),
                 place_ids=list(dict.fromkeys(p.id for p in found)),
                 roles=roles_for(opening.title, opening.category),
                 degrees=degrees_for(opening.title, opening.degrees),

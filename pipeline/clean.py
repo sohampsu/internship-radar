@@ -124,6 +124,15 @@ def job_key(url: str) -> str:
     return f"web:{host}{where}" + (f"?{'&'.join(ids)}" if ids else "")
 
 
+_LEGAL_ENDING = re.compile(r",?\s+(?:Inc|LLC|L\.L\.C|Ltd|LLP|L\.P|Corp|PLC)\.?$", re.I)
+
+
+def company_id(name: str) -> str:
+    """One ID for a company however it's written: "SRC, Inc" and "Susquehanna (SIG)"."""
+    short = re.sub(r"\s*\([A-Z0-9][A-Za-z0-9&]{0,6}\)$", "", squash(name))
+    return slug(_LEGAL_ENDING.sub("", short) or name)
+
+
 def short_id(text: str, length: int = 10) -> str:
     """A short, stable ID that is safe in a link."""
     return hashlib.sha1(text.encode()).hexdigest()[:length]

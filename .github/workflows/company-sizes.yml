@@ -32,6 +32,7 @@ jobs:
           git config user.email "ssp5593@psu.edu"
           git switch -C company-sizes
           cp build/size_review.csv reference/company_sizes_review.csv
-          git add reference/company_sizes.csv reference/company_sizes_review.csv
+          cp build/size_candidates.json reference/company_sizes_candidates.json
+          git add reference/company_sizes*
           git commit -m "Look up company sizes" || exit 0
           git push --force origin company-sizes
