@@ -36,13 +36,17 @@ def _read(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
-def load_companies(names: list[str], reference: Path = REFERENCE) -> list[Company]:
-    """Build one record per company name, from the size table and then the corrections.
+def load_companies(
+    names: list[str], reference: Path = REFERENCE, recent: Path | None = None
+) -> list[Company]:
+    """Build one record per company name, from the size tables and then the corrections.
 
-    reference/company_sizes.csv is written by `python -m pipeline sizes`.
+    reference/company_sizes.csv is the reviewed table, written by `python -m pipeline sizes`.
+    `recent` holds companies looked up since then, which nobody has reviewed yet.
     reference/company_fixes.csv is kept by hand and always wins.
     """
-    facts = {slug(r["company"]): r for r in _read(reference / "company_sizes.csv")}
+    facts = {slug(r["company"]): r for r in _read(recent)} if recent else {}
+    facts |= {slug(r["company"]): r for r in _read(reference / "company_sizes.csv")}
     fixes = {slug(r["company"]): r for r in _read(reference / "company_fixes.csv")}
     companies = []
     for name in sorted(set(names), key=str.lower):

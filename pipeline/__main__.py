@@ -3,18 +3,23 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 import time
 from pathlib import Path
 
 from pipeline.build import build
+from pipeline.clean import slug
+from pipeline.merge import merge
 from pipeline.place import Gazetteer
 from pipeline.publish import write_data, write_report, write_search
-from pipeline.sources import simplify
+from pipeline.sources import simplify, wikidata
 
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "web" / "public" / "data"
+SIZES = ROOT / "reference" / "company_sizes.csv"
+RECENT_SIZES = ROOT / ".cache" / "company_sizes_recent.csv"
 
 
 def _previous_count(path: Path | None) -> int | None:
@@ -31,7 +36,9 @@ def run_build(args: argparse.Namespace) -> int:
     sources = {"simplify": {"ok": True, "rows": len(rows), "read_at": int(started)}}
 
     gazetteer = Gazetteer()
-    done = build(rows, gazetteer, sources, _previous_count(args.previous))
+    done = build(
+        rows, gazetteer, sources, _previous_count(args.previous), recent_sizes=RECENT_SIZES
+    )
     write_report(ROOT / "build", done.dropped, done.unplaced)
 
     print(f"{len(rows)} rows for {simplify.TERM}, {other_seasons} for other seasons")
@@ -54,6 +61,46 @@ def run_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def _names_in(path: Path) -> set[str]:
+    if not path.exists():
+        return set()
+    with path.open(encoding="utf-8", newline="") as f:
+        return {slug(row["company"]) for row in csv.DictReader(f)}
+
+
+def _write_rows(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(
+            f, fieldnames=list(rows[0]) if rows else ["company"], lineterminator="\n"
+        )
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def run_sizes(args: argparse.Namespace) -> int:
+    """Look companies up. Everything goes to the reviewed table, or only new ones to a cache."""
+    raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download()
+    openings, _, _ = merge(simplify.parse(raw)[0])
+    links: dict[str, list[str]] = {}
+    for opening in openings:
+        links.setdefault(opening.company, []).extend(opening.links)
+    out = SIZES
+    if args.new_only:
+        out, known = RECENT_SIZES, _names_in(SIZES)
+        links = {name: found for name, found in links.items() if slug(name) not in known}
+
+    rows, review = wikidata.look_up(links, Gazetteer().nearest_us_city)
+    _write_rows(out, rows)
+    _write_rows(ROOT / "build" / "size_review.csv", review)
+    sized = sum(1 for row in rows if row["employees"])
+    print(
+        f"{len(links)} companies: {len(rows)} matched, {sized} with a headcount, "
+        f"{len(review)} to review"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pipeline")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -62,6 +109,14 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--out", type=Path, default=OUT)
     b.add_argument("--previous", type=Path, help="status.json from the last good build")
     b.set_defaults(run=run_build)
+    s = commands.add_parser("sizes", help="look up company size, headquarters and industry")
+    s.add_argument("--frozen", action="store_true", help="use the pinned December 22 list")
+    s.add_argument(
+        "--new-only",
+        action="store_true",
+        help="only companies missing from reference/company_sizes.csv",
+    )
+    s.set_defaults(run=run_sizes)
     args = parser.parse_args(argv)
     return args.run(args)
 

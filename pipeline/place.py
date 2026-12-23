@@ -191,6 +191,16 @@ class Gazetteer:
                 return city
         return None
 
+    def nearest_us_city(self, name: str, lat: float, lng: float) -> str | None:
+        """Give a city its state, using coordinates to tell apart cities that share a name."""
+        best = None
+        for (country, region, key), city in self._cities.items():
+            if country == "US" and region and key in (fold(name), f"{fold(name)} city"):
+                off = abs(city.lat - lat) + abs(city.lng - lng)
+                if off < 0.5 and (best is None or off < best[0]):
+                    best = (off, f"{name}, {region}")
+        return best[1] if best else None
+
     def us_places(self) -> list[tuple[str, str, float, float, int]]:
         """Every US city and post office name, for the app's starting point search."""
         places: dict[tuple[str, str], tuple[str, str, float, float, int]] = {}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from pipeline.check import Result, check
 from pipeline.clean import slug
@@ -33,6 +34,7 @@ def build(
     sources: dict[str, dict] | None = None,
     previous_count: int | None = None,
     now: int | None = None,
+    recent_sizes: Path | None = None,
 ) -> Build:
     """Turn raw rows into checked, publishable records."""
     openings, dropped, closed = merge(rows)
@@ -78,7 +80,7 @@ def build(
             )
         )
 
-    companies = load_companies([o.company for o in openings])
+    companies = load_companies([o.company for o in openings], recent=recent_sizes)
     place_list = sorted(places.values(), key=lambda p: p.id)
     result = check(postings, companies, place_list, us_labels, us_placed, previous_count)
     status = {

@@ -1,0 +1,37 @@
+name: Company sizes
+
+# Looks up every company and saves the result to the "company-sizes" branch, so it can be
+# read and corrected before it is merged. Run it by hand from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      frozen:
+        description: Use the pinned December 22 list
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  look-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e .
+      - run: python -m pipeline sizes ${{ inputs.frozen && '--frozen' || '' }}
+      - name: Save the result to a branch
+        run: |
+          git config user.name "Soham Petkar"
+          git config user.email "ssp5593@psu.edu"
+          git switch -C company-sizes
+          cp build/size_review.csv reference/company_sizes_review.csv
+          git add reference/company_sizes.csv reference/company_sizes_review.csv
+          git commit -m "Look up company sizes" || exit 0
+          git push --force origin company-sizes
