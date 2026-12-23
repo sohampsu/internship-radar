@@ -234,15 +234,18 @@ class Client:
         self.pause = pause
 
     def get(self, url: str, **params) -> dict:
-        for attempt in range(6):
-            response = self.http.get(url, params={"format": "json", "maxlag": 5, **params})
-            busy = response.status_code in (429, 500, 502, 503)
-            if not busy and response.json().get("error", {}).get("code") != "maxlag":
+        for attempt in range(7):
+            response = self.http.get(url, params={"format": "json", **params})
+            if response.status_code not in (429, 500, 502, 503, 504):
                 response.raise_for_status()
+                data = response.json()
+                if "error" in data:
+                    raise RuntimeError(f"{urlsplit(url).netloc}: {data['error'].get('info')}")
                 time.sleep(self.pause)
-                return response.json()
-            time.sleep(min(60, float(response.headers.get("Retry-After", 2**attempt))))
-        raise RuntimeError(f"{urlsplit(url).netloc} stayed busy")
+                return data
+            wait = response.headers.get("Retry-After", "")
+            time.sleep(min(90, float(wait) if wait.isdigit() else 2 ** (attempt + 1)))
+        raise RuntimeError(f"{urlsplit(url).netloc} kept answering {response.status_code}")
 
     def search(self, name: str) -> list[str]:
         data = self.get(WIKIDATA, action="wbsearchentities", search=name, language="en",
