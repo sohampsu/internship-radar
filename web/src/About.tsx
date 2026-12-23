@@ -15,7 +15,7 @@ export function About({ status, stale }: { status: StatusFile; stale: boolean })
         name={`${when}. Where this comes from`}
         label={
           <>
-            <span className="when">{when}</span>
+            <span className="about-when">{when}</span>
             <Icon name="info" />
           </>
         }

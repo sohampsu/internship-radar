@@ -369,7 +369,7 @@ function Tasks({ app }: { app: Application }) {
               }
             />
             <textarea
-              className="quiet"
+              className="plain-field"
               aria-label="To-do"
               rows={1}
               value={task.label}
@@ -390,7 +390,7 @@ function Tasks({ app }: { app: Application }) {
                 Due{' '}
                 <input
                   type="date"
-                  className="quiet"
+                  className="plain-field"
                   aria-label={`When ${task.label} is due`}
                   value={task.due ?? ''}
                   onChange={(event) =>

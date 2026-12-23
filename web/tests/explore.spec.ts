@@ -239,3 +239,26 @@ test('a posting that never names its season says so', async ({ page }) => {
   await expect(page.getByRole('heading', { name: second!.title })).toBeVisible()
   await expect(page.getByText("The title doesn't say.")).toHaveCount(0)
 })
+
+test('visiting the tracker changes nothing here, though it brings its own styles', async ({
+  page,
+}) => {
+  const layout = () =>
+    page.locator('.bar *, .sheet .search *, .list-head *, .panel *').evaluateAll((parts) =>
+      parts.map((part) => {
+        const { x, y, width, height } = part.getBoundingClientRect()
+        return `${part.tagName} ${[x, y, width, height].map(Math.round).join(' ')}`
+      }),
+    )
+  await start(page)
+  await page.locator('.row h3 button').first().click()
+  await expect(page.getByRole('link', { name: 'View posting' })).toBeVisible()
+  await page.waitForTimeout(400)
+  const before = await layout()
+  await page.getByRole('link', { name: 'Tracker' }).click()
+  await expect(page.getByRole('button', { name: 'Bring in a spreadsheet' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('link', { name: 'View posting' })).toBeVisible()
+  await page.waitForTimeout(400)
+  expect(await layout()).toEqual(before)
+})

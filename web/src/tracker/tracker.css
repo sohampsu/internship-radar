@@ -604,7 +604,7 @@ i.waiting {
 }
 .application .title-field input:hover,
 .application .role-field input:hover,
-.quiet:hover {
+.plain-field:hover {
   border-color: var(--rule-strong) !important;
 }
 .stage-row {
@@ -660,12 +660,12 @@ i.waiting {
   margin: 0;
   accent-color: var(--cobalt-fill);
 }
-textarea.quiet {
+textarea.plain-field {
   padding-block: 5px;
   resize: none;
   field-sizing: content;
 }
-.quiet {
+.plain-field {
   min-width: 0;
   min-height: 34px;
   padding: 0 6px;
@@ -673,11 +673,11 @@ textarea.quiet {
   border-radius: 7px;
   background: none;
 }
-.quiet[type='date'] {
+.plain-field[type='date'] {
   color: var(--soft);
   font-size: 14px;
 }
-.tasks .done .quiet {
+.tasks .done .plain-field {
   color: var(--gone);
   text-decoration: line-through;
 }

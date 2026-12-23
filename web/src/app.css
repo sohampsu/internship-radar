@@ -91,7 +91,7 @@ main {
   color: var(--ink);
 }
 /* Wide screens show the words and an arrow, phones only the symbol. */
-.about-button .when + svg {
+.about-button .about-when + svg {
   display: none;
 }
 .about.late .about-button {
@@ -211,14 +211,14 @@ main {
     margin-right: 2px;
   }
   .brand span,
-  .about:not(.late) .when,
-  .about-button .when + svg + svg {
+  .about:not(.late) .about-when,
+  .about-button .about-when + svg + svg {
     display: none;
   }
   .about-button {
     height: 44px;
   }
-  .about-button .when + svg {
+  .about-button .about-when + svg {
     display: block;
   }
   .bar,
