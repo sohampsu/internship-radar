@@ -11,7 +11,18 @@ type Props = View &
     /** Offered after the person moves the map. */
     onListView?: (box: Box) => void
     onFailed: () => void
+    /** What each kind of circle means here. */
+    legend?: Legend
   }
+
+type Legend = [kind: 'open' | 'applied' | 'saved' | 'far', meaning: string][]
+
+const OPENINGS: Legend = [
+  ['open', "Openings you haven't applied to"],
+  ['applied', "You've applied to everyone here"],
+  ['saved', 'You saved something here'],
+  ['far', 'Outside your range'],
+]
 
 export default function RadarMap(props: Props) {
   const container = useRef<HTMLDivElement>(null)
@@ -51,7 +62,7 @@ export default function RadarMap(props: Props) {
     }
   }, [])
 
-  const { theme, start, miles, box, inside, outside, hovered, selected, padding } = props
+  const { theme, start, miles, box, inside, outside, hovered, selected, padding, noun } = props
   useEffect(() => {
     controller.current?.update({
       theme,
@@ -63,8 +74,9 @@ export default function RadarMap(props: Props) {
       hovered,
       selected,
       padding,
+      noun,
     })
-  }, [theme, start, miles, box, inside, outside, hovered, selected, padding])
+  }, [theme, start, miles, box, inside, outside, hovered, selected, padding, noun])
 
   useEffect(() => controller.current?.show(selected), [selected, padding])
 
@@ -117,24 +129,19 @@ export default function RadarMap(props: Props) {
       <details className="map-key">
         <summary>Map key</summary>
         <ul>
-          <li>
-            <i className="key-dot open" /> Something here is new to you
-          </li>
-          <li>
-            <i className="key-dot applied" /> You've applied to everyone here
-          </li>
-          <li>
-            <i className="key-dot saved" /> You saved something here
-          </li>
-          <li>
-            <i className="key-dot far" /> Outside your range
-          </li>
-          <li>
-            <span className="key-bars">
-              <SizeBars size="small" label={false} />
-            </span>
-            A bigger circle is a bigger company. A number is how many openings share a town.
-          </li>
+          {(props.legend ?? OPENINGS).map(([kind, meaning]) => (
+            <li key={kind}>
+              <i className={`key-dot ${kind}`} /> {meaning}
+            </li>
+          ))}
+          {!props.legend && (
+            <li>
+              <span className="key-bars">
+                <SizeBars size="small" label={false} />
+              </span>
+              A bigger circle is a bigger company. A number is how many openings share a town.
+            </li>
+          )}
         </ul>
       </details>
     </div>

@@ -12,17 +12,16 @@ export function parseHash(hash: string): Route {
   const name = hash.replace(/^#/, '')
   if (name.startsWith('role-')) return { view: 'explore', role: name.slice(5) }
   if (name.startsWith('company-')) return { view: 'explore', company: name.slice(8) }
-  if (name.startsWith('application-'))
-    return { view: 'tracker', tab: 'table', application: name.slice(12) }
-  if (name === 'tracker') return { view: 'tracker', tab: 'due' }
-  const tab = TABS.find((t) => name === `tracker-${t}`)
-  return tab ? { view: 'tracker', tab } : { view: 'explore' }
+  const [page, application] = name.split('/')
+  const tab = page === 'tracker' ? 'due' : TABS.find((t) => page === `tracker-${t}`)
+  if (!tab) return { view: 'explore' }
+  return application ? { view: 'tracker', tab, application } : { view: 'tracker', tab }
 }
 
 export function toHash(route: Route): string {
   if (route.view === 'tracker') {
-    if (route.application) return `#application-${route.application}`
-    return route.tab === 'due' ? '#tracker' : `#tracker-${route.tab}`
+    const page = route.tab === 'due' ? '#tracker' : `#tracker-${route.tab}`
+    return route.application ? `${page}/${route.application}` : page
   }
   if (route.role) return `#role-${route.role}`
   return route.company ? `#company-${route.company}` : '#explore'

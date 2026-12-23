@@ -250,7 +250,7 @@ export function Explore({ data, role, company }: Props) {
           onBack={() => go({ view: 'explore' })}
           onSave={toggleSaved}
           onApplied={markApplied}
-          onOpenApplication={(application) => go({ view: 'tracker', tab: 'table', application })}
+          onOpenApplication={(application) => go({ view: 'tracker', tab: 'due', application })}
           onHidePosting={hidePosting}
           onCompany={(id) => go({ view: 'explore', company: id })}
           onFollow={(id) => follow(id, posting.company.name)}
@@ -321,7 +321,7 @@ function toggleSaved(posting: Posting): void {
     removeApplication(app.id)
     say('Removed from your tracker', () => addApplications([app]))
   } else {
-    go({ view: 'tracker', tab: 'table', application: app.id })
+    go({ view: 'tracker', tab: 'due', application: app.id })
   }
 }
 

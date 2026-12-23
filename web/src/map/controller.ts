@@ -37,6 +37,8 @@ export interface View {
   hovered: Point | null
   selected: Point | null
   padding: PaddingOptions
+  /** What the dots are, for the label shown on hover. */
+  noun?: string
 }
 
 export interface Events {
@@ -441,8 +443,8 @@ export class RadarMapController {
       .setLngLat(at)
       .setText(
         dot
-          ? `${dot.label}: ${plural(count, 'opening')}`
-          : `${plural(count, 'opening')} in this area`,
+          ? `${dot.label}: ${plural(count, this.view.noun ?? 'opening')}`
+          : `${plural(count, this.view.noun ?? 'opening')} in this area`,
       )
       .addTo(this.map)
     this.events.onDotHover(dot ?? null)

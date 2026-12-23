@@ -27,6 +27,30 @@ function loadFile(path: string, read: (cells: string[]) => Start): Promise<Start
   return file
 }
 
+const STATES: Record<string, string> = Object.fromEntries(
+  (
+    'AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,' +
+    'DE Delaware,DC District of Columbia,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,' +
+    'IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,' +
+    'MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,' +
+    'NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,' +
+    'NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,' +
+    'PR Puerto Rico,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,' +
+    'UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming'
+  )
+    .split(',')
+    .flatMap((row) => {
+      const [code = '', name = ''] = [row.slice(0, 2), row.slice(3)]
+      return [
+        [code.toLowerCase(), code],
+        [name.toLowerCase(), code],
+      ]
+    }),
+)
+
+/** "PA" from "PA", "pa" or "Pennsylvania". */
+export const stateCode = (text: string): string | undefined => STATES[text.trim().toLowerCase()]
+
 export function fold(text: string): string {
   return text
     .normalize('NFKD')
@@ -53,6 +77,15 @@ export function match(starts: Start[], query: string, limit: number): Start[] {
     else if (rest.length < limit) rest.push(start)
   }
   return [...exact, ...rest].slice(0, limit)
+}
+
+/** The town a label such as "Media, PA" or "Media, Pennsylvania" names, or null. */
+export async function findTown(label: string): Promise<Start | null> {
+  const [town = '', region = ''] = label.split(',')
+  const state = stateCode(region)
+  if (!state || !fold(town)) return null
+  const [found] = await findStarts(`${town}, ${state}`, 1)
+  return found && fold(found.label.split(', ')[0] ?? '') === fold(town) ? found : null
 }
 
 /** Find towns by name, "Media, PA", or by ZIP code. */
