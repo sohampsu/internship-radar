@@ -59,6 +59,9 @@ jobs:
           --version "${{ inputs.version || 'dev' }}"
           --previous .cache/status.json
 
+      - name: Show what employers' own boards added
+        run: cat build/board_postings.csv
+
       - name: Keep the count for tomorrow
         run: cp web/public/data/status.json .cache/status.json
       - name: Save lookups, even if something above failed
