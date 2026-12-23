@@ -26,11 +26,12 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('.row').first()).toBeAttached()
       await page.waitForTimeout(1200)
       await check(page)
+      // Long enough for the map to stop moving, so what overlaps at rest is found every time.
       await page.locator('.row h3 button').first().dispatchEvent('click')
-      await page.waitForTimeout(400)
+      await page.waitForTimeout(1200)
       await check(page)
       await page.locator('.panel-company button').click()
-      await page.waitForTimeout(400)
+      await page.waitForTimeout(1200)
       await check(page)
     })
 

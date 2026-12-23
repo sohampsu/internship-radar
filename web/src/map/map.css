@@ -22,6 +22,8 @@
 }
 .map-tools {
   position: absolute;
+  /* Above the ring's handle, which can be anywhere once the map has been moved. */
+  z-index: 3;
   top: 14px;
   right: 14px;
   display: grid;

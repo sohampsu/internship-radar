@@ -659,6 +659,10 @@
   .explore:has(.panel) .sheet {
     visibility: hidden;
   }
+  /* That strip of map is too low for the buttons and the ring's handle together. */
+  .explore:has(.panel) .map-tools {
+    display: none;
+  }
   .panel .actions:not(.quiet) .btn {
     flex: 1;
   }
