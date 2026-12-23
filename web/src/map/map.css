@@ -1,0 +1,189 @@
+.map {
+  position: relative;
+  /* Keeps the ring's handle below the list on a phone. */
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  background: var(--wash);
+}
+.map-canvas {
+  position: absolute;
+  inset: 0;
+}
+.map-canvas .maplibregl-canvas:focus-visible {
+  outline-offset: -3px;
+}
+.map-offer {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
+  box-shadow: var(--float);
+}
+.map-tools {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--float);
+  overflow: hidden;
+}
+.map-tools button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+.map-tools button + button {
+  border-top: 1px solid var(--rule);
+}
+.map-tools button:hover {
+  background: var(--wash);
+}
+.map-tools button:focus-visible {
+  outline-offset: -3px;
+}
+
+.start-mark {
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(var(--ink) 0 0) center / 18px 2.5px no-repeat,
+    linear-gradient(var(--ink) 0 0) center / 2.5px 18px no-repeat;
+  filter: drop-shadow(0 0 1.5px var(--paper)) drop-shadow(0 0 1.5px var(--paper));
+  pointer-events: none;
+}
+
+/* The one bold thing on the page: grab the ring and pull it to change the distance. */
+.ring-handle {
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: grab;
+  touch-action: none;
+}
+.ring-handle span {
+  padding: 4px 11px;
+  border-radius: 14px;
+  background: var(--cobalt-fill);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 20px;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 2.5px var(--paper),
+    var(--float);
+}
+.ring-handle:hover span,
+.ring-handle.held span {
+  background: var(--cobalt-press);
+}
+.ring-handle.held {
+  cursor: grabbing;
+}
+.ring-handle:focus-visible {
+  outline: none;
+}
+.ring-handle:focus-visible span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.tip .maplibregl-popup-content {
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font:
+    550 14px/1.35 'Hanken Grotesk',
+    system-ui,
+    sans-serif;
+  box-shadow: none;
+}
+.tip.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--ink);
+}
+.tip.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--ink);
+}
+.tip.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--ink);
+}
+.tip.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--ink);
+}
+
+.map-key {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  max-width: 292px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 14px;
+  box-shadow: var(--float);
+}
+.map-key summary {
+  padding: 7px 0;
+  font-weight: 550;
+  cursor: pointer;
+}
+.map-key ul {
+  display: grid;
+  gap: 9px;
+  padding: 2px 0 12px;
+}
+.map-key li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.key-dot {
+  justify-self: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.key-dot.open {
+  background: var(--cobalt);
+}
+.key-dot.applied {
+  border: 2.5px solid var(--gone);
+}
+.key-dot.saved {
+  border: 3px solid var(--amber);
+  background: var(--cobalt);
+}
+.key-dot.far {
+  width: 8px;
+  height: 8px;
+  background: var(--gone);
+}
+.key-bars {
+  align-self: start;
+  padding-top: 2px;
+}
+
+.maplibregl-map .maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--paper) 82%, transparent) !important;
+  color: var(--soft);
+  font-size: 12px;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--soft) !important;
+}
+:root[data-theme='dark'] .maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
