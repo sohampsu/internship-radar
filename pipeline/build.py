@@ -77,6 +77,7 @@ def build(
                 sources=opening.sources,
                 work_mode=opening.work_mode,
                 pay=opening.pay,
+                names_season=opening.names_season,
             )
         )
 

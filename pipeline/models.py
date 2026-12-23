@@ -80,6 +80,8 @@ class Posting(BaseModel):
     sources: list[str]
     work_mode: WorkMode | None = None
     pay: str | None = None
+    names_season: bool = True
+    """False when we only assume Summer 2027, from the date it was posted."""
 
 
 class Company(BaseModel):

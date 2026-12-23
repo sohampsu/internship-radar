@@ -18,6 +18,8 @@ export interface PostingFile {
   links: string[]
   mode?: WorkMode
   pay?: string
+  /** Set when the posting doesn't say Summer 2027 and its date is all there is to go on. */
+  season?: 'assumed'
 }
 
 export interface CompanyFile {
@@ -73,6 +75,7 @@ export interface Posting {
   keys: string[]
   mode?: WorkMode
   pay?: string
+  season?: 'assumed'
   /** Lowercase title and company, for text search. */
   text: string
 }

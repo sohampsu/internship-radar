@@ -49,6 +49,7 @@ def write_data(
                 "links": p.links,
                 "mode": p.work_mode.value if p.work_mode else None,
                 "pay": p.pay,
+                "season": None if p.names_season else "assumed",
             }
         )
         for p in postings

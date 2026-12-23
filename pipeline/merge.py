@@ -26,6 +26,7 @@ class Merged:
     sources: list[str]
     work_mode: WorkMode | None
     pay: str | None
+    names_season: bool
     rows: list[RawPosting] = field(repr=False, default_factory=list)
 
 
@@ -106,6 +107,7 @@ def merge(rows: list[RawPosting]) -> tuple[list[Merged], list[Dropped], dict[str
             sources=_unique(row.source for row, _, _ in items),
             work_mode=next((row.work_mode for row, _, _ in items if row.work_mode), None),
             pay=next((row.pay for row, _, _ in items if row.pay), None),
+            names_season=any(row.terms for row, _, _ in items),
             rows=[row for row, _, _ in items],
         )
         openings.append(opening)

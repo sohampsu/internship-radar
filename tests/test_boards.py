@@ -6,6 +6,7 @@ from pipeline.place import Gazetteer
 from pipeline.sources import local
 from pipeline.sources.boards import (
     Board,
+    Boards,
     Job,
     board_of,
     extra_postings,
@@ -14,6 +15,7 @@ from pipeline.sources.boards import (
     recheck,
     tidy_places,
 )
+from pipeline.sources.simplify import TERM
 
 UUID = "09846827-b931-4a9f-bd64-c3bb8860187b"
 # Shortened answers in the shape each system documents.
@@ -177,6 +179,11 @@ def test_a_board_that_lists_none_of_the_postings_is_not_believed():
         ("Software Intern (Fall 2026)", 1790000000, False),
         ("Software Co-op, Spring 2027", 1790000000, False),
         ("Software Intern - 2027", 0, True),
+        ("Flight Software Intern - Spring/Summer 2027", 0, True),
+        ("Software Intern (Spring or Summer)", 1790000000, True),
+        ("Electrical Engineering - 2027 January Co-Op", 1790000000, False),
+        ("Firmware Co-op (Sept-Dec 2027)", 1790000000, False),
+        ("Hardware Intern (May-Aug 2027)", 0, True),
     ],
 )
 def test_only_this_season_is_added(title, posted, expected):
@@ -192,6 +199,8 @@ def test_place_labels_are_rewritten_one_to_a_town():
         "Washington, DC",
     ]
     assert tidy_places(["Remote - US", "Remote"]) == ["Remote in USA"]
+    assert tidy_places(["Devens, MA & Somerville, MA"]) == ["Devens, MA", "Somerville, MA"]
+    assert tidy_places(["New York"]) == ["New York, NY"], "a board means the city, not the state"
 
 
 def test_extra_internships_are_added_once_and_only_if_they_are_tech_jobs_in_the_us():
@@ -211,3 +220,21 @@ def test_every_local_employer_has_a_town_we_know_and_a_page_or_a_board():
     rows = local.to_check_by_hand(employers, Gazetteer().find)
     assert all(row["url"].startswith("https://") for row in rows)
     assert all(employer.note for employer in employers)
+
+
+@pytest.mark.parametrize(
+    ("title", "season"),
+    [
+        ("Software Engineering Intern, Summer 2027", [TERM]),
+        ("Software Engineering Intern", []),
+        ("Senior Software Engineer, Intern Experience", None),
+        ("Software Internship Program Manager", None),
+    ],
+)
+def test_added_postings_say_whether_they_name_the_season(title, season):
+    board = Board("greenhouse", "acme")
+    job = Job("greenhouse:5", title, "https://boards.greenhouse.io/acme/jobs/5",
+              ["Media, PA"], 1790000000, True)  # fmt: skip
+    extras = extra_postings(Boards({board: {job.key: job}}), {board: "Acme"}, set(),
+                            Gazetteer().find)  # fmt: skip
+    assert [e.terms for e in extras] == ([] if season is None else [season])

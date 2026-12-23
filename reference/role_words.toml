@@ -39,7 +39,9 @@ words = [
   "post training", "alignment", "embodied", "SLAM", "localization", "state estimation",
   "motion planning", "scene understanding", "reconstruction", "semantic", "ontology", "applied research",
 ]
-skip = ["data center", "data centre", "data storage"]
+skip = [
+  "data center", "data centre", "data storage", "employer alignment", "brand insights",
+]
 exact = ["AI", "ML", "BI"]
 
 [hardware]
@@ -81,6 +83,7 @@ words = [
 skip = [
   "hardware developer", "RF front end", "radio frequency front end", "geographic information system",
   "materials solutions engineer", "systems integration engineer", "test integration engineer",
+  "education programming", "social graphics", "quality systems",
 ]
 exact = ["IT", "QA", "SWE", "SDE"]
 

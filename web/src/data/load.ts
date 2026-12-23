@@ -49,6 +49,7 @@ export function join(
       keys: links.flatMap((link) => jobKey(link) ?? []),
       mode: p.mode,
       pay: p.pay,
+      season: p.season,
       text: `${p.title} ${company.name}`.toLowerCase(),
     })
   }

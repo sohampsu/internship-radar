@@ -140,6 +140,11 @@ export function PostingPanel(props: Props) {
         </Fact>
         {posting.pay && <Fact name="Pay">{posting.pay}</Fact>}
         <Fact name="Posted">{ago(posting.posted)}</Fact>
+        {posting.season === 'assumed' && (
+          <Fact name="Season">
+            The title doesn't say. Going by its date, it's most likely Summer 2027.
+          </Fact>
+        )}
       </dl>
 
       <div className="actions quiet">
