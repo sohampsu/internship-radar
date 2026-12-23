@@ -38,3 +38,10 @@ def test_fixes_say_why_and_use_known_ranges():
 def test_every_size_has_a_source():
     for row in rows("company_sizes.csv"):
         assert not row["employees"] or row["source_url"].startswith("https://"), row
+
+
+def test_industry_names_are_lower_case_labels_listed_once():
+    labels = [row["wikidata"] for row in rows("industry_names.csv")]
+    assert len(labels) == len(set(labels))
+    for row in rows("industry_names.csv"):
+        assert row["wikidata"] == row["wikidata"].lower() and row["shown"], row

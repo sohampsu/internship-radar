@@ -1,4 +1,5 @@
-"""Company facts from Wikidata, with Wikipedia's infobox as a second source for headcount.
+"""Company facts from Wikidata, with Wikipedia's infobox as a second source for headcount and
+headquarters.
 
 Both are free, need no sign-up and are updated by the public. A company is only matched when
 the evidence is strong: the same website, or an exact name that clearly belongs to one
@@ -125,6 +126,8 @@ class Facts:
     founded: int | None = None
     hq_id: str | None = None
     hq: str | None = None
+    box_hq: str = ""
+    """Headquarters as the Wikipedia infobox words it."""
     industry_id: str | None = None
     industry: str | None = None
     wikipedia: str | None = None
@@ -286,19 +289,26 @@ def choose(
 
 _TEMPLATE = re.compile(r"\{\{[^{}]*\}\}")
 _NUMBER = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(\s*(?:million|thousand|k\b))?", re.I)
+_MORE_BEFORE = re.compile(r"(?:over|more than|above|at least|>)\s*$", re.I)
+_MORE_AFTER = re.compile(r"\s*(?:\+|(?:-|–|—|&ndash;|to)\s*\d)")
+
+
+def _infobox(wikitext: str, names: str) -> str:
+    """The raw value of the first infobox line with one of these names, without its sources."""
+    match = re.search(
+        rf"^\s*\|\s*(?:{names})\s*=(.*?)(?=^\s*\||^\s*\}}\}})", wikitext, re.I | re.M | re.S
+    )
+    text = re.sub(r"<!--.*?-->", " ", match[1] if match else "", flags=re.S)
+    return re.sub(r"<ref[^>/]*/>|<ref.*?</ref>", " ", text, flags=re.S | re.I).strip()
 
 
 def infobox_employees(wikitext: str) -> tuple[int, str | None] | None:
-    """Read a headcount and its year from a Wikipedia infobox, if there is a clear one."""
-    match = re.search(
-        r"^\s*\|\s*(?:num_employees|number_of_employees|employees)\s*=(.*?)(?=^\s*\||^\s*\}\})",
-        wikitext,
-        re.I | re.M | re.S,
-    )
-    if not match:
-        return None
-    text = re.sub(r"<!--.*?-->", " ", match[1], flags=re.S)
-    text = re.sub(r"<ref[^>/]*/>|<ref.*?</ref>", " ", text, flags=re.S | re.I)
+    """Read a headcount and its year from a Wikipedia infobox, if there is a clear one.
+
+    "500+" and "501 to 1,000" give one more than the first number, which is the smallest
+    headcount that fits. That keeps "500+" out of the 201 to 500 range.
+    """
+    text = _infobox(wikitext, "num_employees|number_of_employees|employees")
     # Keep what circa and nowrap hold, then drop every other template.
     text = re.sub(r"\{\{\s*(?:circa|c\.?|nowrap|approx)\s*\|\s*([^{}|]*)[^{}]*\}\}", r"\1", text,
                   flags=re.I)  # fmt: skip
@@ -317,8 +327,29 @@ def infobox_employees(wikitext: str) -> tuple[int, str | None] | None:
         if year and "," not in digits and digits == year[1]:
             continue
         if amount >= 1:
-            return int(amount), year[1] if year else None
+            before, after = body[: found.start()], body[found.end() :]
+            more = _MORE_BEFORE.search(before) or _MORE_AFTER.match(after)
+            return int(amount) + bool(more), year[1] if year else None
     return None
+
+
+def infobox_headquarters(wikitext: str) -> str:
+    """Headquarters from a Wikipedia infobox as plain text, such as "San Jose, California, U.S."
+
+    A link's full title is kept when it holds more than its label, because "[[Media,
+    Pennsylvania|Media]]" says which Media.
+    """
+    for names in ("hq_location_city", "hq_location", "headquarters", "location_city", "location"):
+        if text := _infobox(wikitext, names):
+            text = re.sub(
+                r"\[\[([^\]|]*)(?:\|([^\]]*))?\]\]",
+                lambda link: link[1] if "," in link[1] or not link[2] else link[2],
+                text,
+            )
+            text = re.sub(r"<br\s*/?>|\{\{|\}\}|\||\n", "; ", text, flags=re.I)
+            text = re.sub(r"<[^>]+>|&nbsp;", " ", text)
+            return " ".join(text.split()).strip("; ")
+    return ""
 
 
 class Busy(RuntimeError):
@@ -429,11 +460,14 @@ def look_up(
     client: Client | None = None,
     log: Callable[[str], None] = print,
     pins: dict[str, str] | None = None,
+    us_city_in: Callable[[str], str | None] = lambda text: None,
 ) -> tuple[list[dict], list[dict], dict[str, list[dict]]]:
     """Return rows for reference/company_sizes.csv, near misses to review, and every candidate.
 
     `locate` turns a city name and its coordinates into "City, ST" when it is in the US.
     `pins` holds companies whose record a person has chosen, or "none" where all were wrong.
+    `us_city_in` finds "City, ST" in the infobox's wording. That wins over Wikidata, which often
+    still has the old address after a company moves.
     """
     client = client or Client()
     pins = {name: pin for name, pin in (pins or {}).items() if name in links_by_company}
@@ -481,10 +515,13 @@ def look_up(
     matches = {name: match(name) for name in links_by_company}
     chosen = {m.qid: m for m, _ in matches.values() if m}
     boxes = client.lead_sections(m.wikipedia for m in chosen.values() if m.wikipedia)
-    for m in chosen.values():
-        if found := infobox_employees(boxes.get(m.wikipedia or "", "")):
-            m.box = (int(found[1] or 0), found[0])
     _add_places(chosen.values(), locate, client)
+    for m in chosen.values():
+        box = boxes.get(m.wikipedia or "", "")
+        if found := infobox_employees(box):
+            m.box = (int(found[1] or 0), found[0])
+        m.box_hq = infobox_headquarters(box)
+        m.hq = us_city_in(m.box_hq) or m.hq
 
     rows, review = [], []
     for name in sorted(links_by_company, key=str.lower):

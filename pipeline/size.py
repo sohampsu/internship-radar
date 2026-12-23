@@ -44,13 +44,17 @@ def load_companies(
     reference/company_sizes.csv is the reviewed table, written by `python -m pipeline sizes`.
     `recent` holds companies looked up since then, which nobody has reviewed yet.
     reference/company_fixes.csv is kept by hand and always wins. A dash there clears a value.
+    reference/industry_names.csv turns Wikidata's labels into everyday words.
     """
+    plain = {r["wikidata"]: r["shown"].strip("-") for r in _read(reference / "industry_names.csv")}
     facts = {company_id(r["company"]): r for r in _read(recent)} if recent else {}
     facts |= {company_id(r["company"]): r for r in _read(reference / "company_sizes.csv")}
     fixes = {company_id(r["company"]): r for r in _read(reference / "company_fixes.csv")}
     companies = []
     for name in sorted(set(names), key=str.lower):
         row = dict(facts.get(company_id(name), {}))
+        label = row.get("industry") or ""
+        row["industry"] = plain.get(label.lower(), label)
         for column, value in fixes.get(company_id(name), {}).items():
             if value:
                 row[column] = "" if value == "-" else value

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from pipeline.place import Gazetteer
 from pipeline.sources import wikidata
 from pipeline.sources.wikidata import (
     Client,
@@ -12,10 +13,16 @@ from pipeline.sources.wikidata import (
     handles,
     headcount,
     infobox_employees,
+    infobox_headquarters,
     look_up,
     plain,
     read_entity,
 )
+
+
+@pytest.fixture(scope="module")
+def gazetteer():
+    return Gazetteer()
 
 
 def quantity(amount, year=None, rank="normal"):
@@ -176,7 +183,11 @@ def test_one_of_several_teledynes_is_not_teledyne():
          (29600, "2024")),
         ("| num_employees     = {{circa|5,000}} (2023)\n| parent = X", (5000, "2023")),
         ("| num_employees = approx. 1.2 million (2022)\n}}", (1_200_000, "2022")),
-        ("| num_employees = 450+\n}}", (450, None)),
+        # More than 500 belongs in the next range up, not with 500.
+        ("| num_employees = 500+\n}}", (501, None)),
+        ("| num_employees = Over 5,000 (2025)\n}}", (5001, "2025")),
+        ("| num_employees = 1,001–5,000\n}}", (1002, None)),
+        ("| num_employees = 1000 to 5000<ref name=a/>\n}}", (1001, None)),
         ("| num_employees = \n| parent = 300 (2020)", None),
         ("| num_employees = {{ubl|see text}} (2021)\n}}", None),
         ("| revenue = 5,000\n}}", None),
@@ -184,6 +195,33 @@ def test_one_of_several_teledynes_is_not_teledyne():
 )  # fmt: skip
 def test_infobox_employees(wikitext, expected):
     assert infobox_employees(wikitext) == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("hq_location_city = [[Conshohocken, Pennsylvania]]", "Conshohocken, PA"),
+        ("hq_location = 1 Example Way<br />[[San Jose, California|San Jose]], [[California]], U.S."
+         "<ref>Moved from [[Los Gatos, California]]</ref>", "San Jose, CA"),
+        ("headquarters = {{ubl|[[Clearwater, Florida]], U.S.|[[Fremont, California]]}}",
+         "Clearwater, FL"),
+        ("location = Manhattan, New York City, New York, U.S.", "New York, NY"),
+        ("hq_location = [[Washington, D.C.]], U.S.", "Washington, DC"),
+        # A state on its own, a place abroad and a made-up town give nothing.
+        ("hq_location = [[Maryland]], U.S.", None),
+        ("hq_location = [[London]], England", None),
+        ("hq_location = [[Atlantisville, Ohio]]", None),
+        ("revenue = [[Media, Pennsylvania]]", None),
+    ],
+)  # fmt: skip
+def test_infobox_headquarters(gazetteer, line, expected):
+    words = infobox_headquarters("{{Infobox company\n| name = Example\n| " + line + "\n}}")
+    assert gazetteer.us_city_in(words) == expected
+
+
+def test_a_city_field_comes_before_a_street_address():
+    box = "| hq_location = 12 Media, Ohio\n| hq_location_city = [[Media, Pennsylvania]]\n}}"
+    assert infobox_headquarters(box) == "Media, Pennsylvania"
 
 
 class FakeClient:
@@ -208,21 +246,26 @@ class FakeClient:
         return {i: self.records[i] for i in ids if i in self.records}
 
     def lead_sections(self, titles):
-        box = "| num_employees = 75\n}}"
+        box = "| hq_location_city = [[Newark, Delaware]]\n| num_employees = 75\n}}"
         return {t: box for t in titles if t == "Second Corporation"}
 
 
-def test_look_up_end_to_end():
+def test_look_up_end_to_end(gazetteer):
     links = {"Example Co": ["https://example.com/jobs/1"], "Second": [], "Unknown LLC": []}
     locate = {"Media": "Media, PA"}
     rows, review, candidates = look_up(
-        links, lambda city, lat, lng: locate.get(city), FakeClient(), log=str
+        links,
+        lambda city, lat, lng: locate.get(city),
+        FakeClient(),
+        log=str,
+        us_city_in=gazetteer.us_city_in,
     )
     first, second = rows
     assert (first["employees"], first["hq"], first["industry"]) == (
         400, "Media, PA", "software industry")  # fmt: skip
     assert first["matched_by"] == "website"
     assert (second["employees"], second["source"]) == (75, "Wikipedia")
+    assert second["hq"] == "Newark, DE"
     assert [r["company"] for r in review] == ["Unknown LLC"]
     assert candidates["Second"][0]["qid"] == "Q2"
 

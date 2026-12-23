@@ -155,3 +155,15 @@ def test_company_corrections_win_and_unknown_stays_unknown(tmp_path):
     (tmp_path / "company_fixes.csv").write_text("company,employees,hq\nExample Co,-,\n")
     [cleared] = load_companies(["Example Co"], tmp_path)
     assert (cleared.size_range, cleared.hq) == (None, "Media, PA"), "a dash clears a value"
+
+
+def test_industries_are_given_everyday_names(tmp_path):
+    (tmp_path / "company_sizes.csv").write_text(
+        "company,industry\nA,petroleum industry\nB,Photography\nC,beekeeping\nD,photography\n"
+    )
+    (tmp_path / "industry_names.csv").write_text(
+        "wikidata,shown\npetroleum industry,Oil and gas\nphotography,-\n"
+    )
+    (tmp_path / "company_fixes.csv").write_text("company,industry\nD,Social media\n")
+    companies = load_companies(["A", "B", "C", "D"], tmp_path)
+    assert [c.industry for c in companies] == ["Oil and gas", None, "beekeeping", "Social media"]

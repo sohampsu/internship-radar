@@ -147,7 +147,10 @@ def run_sizes(args: argparse.Namespace) -> int:
         known = _names_in(SIZES) | by_id.keys() | tried.keys()
         links = {name: found for name, found in links.items() if company_id(name) not in known}
 
-    rows, review, candidates = wikidata.look_up(links, Gazetteer().nearest_us_city, pins=pins)
+    gazetteer = Gazetteer()
+    rows, review, candidates = wikidata.look_up(
+        links, gazetteer.nearest_us_city, pins=pins, us_city_in=gazetteer.us_city_in
+    )
     if args.new_only:
         # Nobody has read these yet, so only the strongest evidence counts.
         rows = [row for row in rows if row["matched_by"] == "website"]

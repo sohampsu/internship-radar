@@ -75,6 +75,8 @@ US_STATES = {
     "WY": "Wyoming",
 }
 STATE_CODES = {name.lower(): code for code, name in US_STATES.items()}
+_ANY_STATE = "|".join(sorted([*US_STATES, *US_STATES.values()], key=len, reverse=True))
+_CITY_AND_STATE = re.compile(rf"([A-Z][\w.'’ -]*?),\s*({_ANY_STATE})\b(?! City)")
 
 # GeoNames numbers Canadian provinces instead of using their postal codes.
 CANADA = {
@@ -211,6 +213,17 @@ class Gazetteer:
                 if off < 0.5 and (best is None or off < best[0]):
                     best = (off, f"{name}, {region}")
         return best[1] if best else None
+
+    def us_city_in(self, text: str) -> str | None:
+        """The first "City, State" in a sentence that is a US city we know, as "City, ST"."""
+        for match in _CITY_AND_STATE.finditer(text.replace("D.C.", "DC")):
+            name, state = squash(match[1]), match[2]
+            code = state if state in US_STATES else STATE_CODES[state.lower()]
+            if code == "NY" and name in ("New York City", *_NEW_YORK_PARTS):
+                name = "New York"
+            if self.us_city(name, code):
+                return f"{name}, {code}"
+        return None
 
     def us_places(self) -> list[tuple[str, str, float, float, int]]:
         """Every US city and post office name, for the app's starting point search."""
