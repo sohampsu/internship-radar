@@ -9,6 +9,8 @@ import sys
 import time
 from pathlib import Path
 
+import httpx
+
 from pipeline.build import build
 from pipeline.clean import company_id, job_key
 from pipeline.merge import merge
@@ -70,8 +72,12 @@ def read_boards(
 
 def run_build(args: argparse.Namespace) -> int:
     started = time.time()
-    raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download(args.version)
-    rows, other_seasons = simplify.parse(raw)
+    try:
+        raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download(args.version)
+        rows, other_seasons = simplify.parse(raw)
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        print(f"Not published: the main list couldn't be read ({error})", file=sys.stderr)
+        return 1
     sources = {"simplify": {"ok": True, "rows": len(rows), "read_at": int(started)}}
 
     gazetteer = Gazetteer()
@@ -178,6 +184,9 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     b = commands.add_parser("build", help="fetch the sources and write the app's data files")
     b.add_argument("--frozen", action="store_true", help="use the pinned December 22 list")
+    b.add_argument(
+        "--version", default="dev", help="branch or commit of the main list (default: %(default)s)"
+    )
     b.add_argument("--boards", action="store_true", help="also read employers' own hiring boards")
     b.add_argument("--out", type=Path, default=OUT)
     b.add_argument("--previous", type=Path, help="status.json from the last good build")
