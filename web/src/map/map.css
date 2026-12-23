@@ -10,6 +10,10 @@
   position: absolute;
   inset: 0;
 }
+/* The map library sets a font of its own on everything inside it. */
+.map .map-canvas {
+  font: inherit;
+}
 .map-canvas .maplibregl-canvas:focus-visible {
   outline-offset: -3px;
 }

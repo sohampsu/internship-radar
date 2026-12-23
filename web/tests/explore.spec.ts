@@ -211,3 +211,31 @@ test('phone: filters open where they can be reached @phone', async ({ page, isMo
   await page.keyboard.type('state coll')
   await expect(page.getByRole('option', { name: 'State College, PA' })).toBeInViewport()
 })
+
+test('the sources are credited, and the note fits the screen @phone', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: /Where this comes from/ }).click()
+  const list = page.getByRole('link', { name: 'Summer 2027 Tech Internships' })
+  await expect(list).toHaveAttribute(
+    'href',
+    'https://github.com/SimplifyJobs/Summer2027-Internships',
+  )
+  await expect(page.getByRole('link', { name: 'GeoNames' })).toBeVisible()
+  const note = (await page.locator('.about .pop').boundingBox())!
+  expect(note.x).toBeGreaterThanOrEqual(0)
+  expect(note.x + note.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await page.keyboard.press('Escape')
+  await expect(list).toBeHidden()
+})
+
+test('a posting that never names its season says so', async ({ page }) => {
+  const [first, second] = postings
+  await page.route('**/data/postings.json', (route) =>
+    route.fulfill({ json: [{ ...first, season: 'assumed' }, second] }),
+  )
+  await start(page, `/#role-${first!.id}`)
+  await expect(page.getByText("The title doesn't say.")).toBeVisible()
+  await page.goto(`/#role-${second!.id}`)
+  await expect(page.getByRole('heading', { name: second!.title })).toBeVisible()
+  await expect(page.getByText("The title doesn't say.")).toHaveCount(0)
+})

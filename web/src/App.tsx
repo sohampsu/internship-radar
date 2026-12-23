@@ -1,10 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type MouseEvent } from 'react'
 import { loadData } from './data/load'
-import type { RadarData } from './data/types'
+import type { RadarData, StatusFile } from './data/types'
+import { About } from './About'
 import { Icon } from './design/Icon'
 import { Toast } from './design/Toast'
 import { Explore } from './explore/Explore'
-import { ago } from './lib/dates'
 import { go, toHash, useRoute, type Route } from './lib/route'
 import { storage, useStore } from './lib/store'
 import { switchTheme, useTheme } from './lib/theme'
@@ -26,7 +26,7 @@ export function App() {
 
   return (
     <>
-      <Header route={route} builtAt={data?.status.built_at} />
+      <Header route={route} status={data?.status} />
       <main id="main">
         {failed ? (
           <div className="page-note">
@@ -53,12 +53,12 @@ export function App() {
   )
 }
 
-function Header({ route, builtAt }: { route: Route; builtAt?: number }) {
+function Header({ route, status }: { route: Route; status?: StatusFile }) {
   const saved = useStore(personal)
   const { ok } = useStore(storage)
   const theme = useTheme()
   const due = dueCount(saved)
-  const stale = builtAt !== undefined && Date.now() / 1000 - builtAt > 3 * 86_400
+  const stale = Date.now() / 1000 - (status?.built_at ?? Infinity) > 3 * 86_400
 
   const link = (to: Route, name: string, count = 0) => (
     <a
@@ -93,11 +93,7 @@ function Header({ route, builtAt }: { route: Route; builtAt?: number }) {
         {link({ view: 'tracker', tab: 'due' }, 'Tracker', due)}
       </nav>
       {!ok && <p className="bar-note late">This browser isn't saving changes</p>}
-      {ok && builtAt && (
-        <p className={`bar-note${stale ? ' late' : ''}`}>
-          {stale ? 'Last updated' : 'Updated'} {ago(builtAt).toLowerCase()}
-        </p>
-      )}
+      {ok && status && <About status={status} stale={stale} />}
       <button
         type="button"
         className="icon-btn"

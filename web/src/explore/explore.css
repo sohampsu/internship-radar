@@ -659,6 +659,13 @@
   .explore:has(.panel) .sheet {
     visibility: hidden;
   }
+  /* The map's credits stay in sight above whatever covers its lower edge. */
+  .map-area .maplibregl-ctrl-bottom-right {
+    bottom: 184px;
+  }
+  .explore:has(.panel) .maplibregl-ctrl-bottom-right {
+    bottom: 72%;
+  }
   /* That strip of map is too low for the buttons and the ring's handle together. */
   .explore:has(.panel) .map-tools {
     display: none;

@@ -71,6 +71,48 @@ main {
 .bar-note.late {
   color: var(--late);
 }
+.about {
+  margin-left: auto;
+}
+.about-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--soft);
+  font-size: 14px;
+}
+.about-button:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+/* Wide screens show the words and an arrow, phones only the symbol. */
+.about-button .when + svg {
+  display: none;
+}
+.about.late .about-button {
+  color: var(--late);
+}
+.about .pop {
+  width: 340px;
+  padding: 16px 18px;
+  font-size: 15px;
+}
+.about h2 {
+  margin-bottom: 12px;
+  font-size: 17px;
+}
+.about dt {
+  font-weight: 600;
+}
+.about dd {
+  margin: 1px 0 11px;
+  color: var(--soft);
+}
 .bar > .icon-btn:last-child {
   margin-left: 4px;
 }
@@ -169,8 +211,26 @@ main {
     margin-right: 2px;
   }
   .brand span,
-  .bar-note:not(.late) {
+  .about:not(.late) .when,
+  .about-button .when + svg + svg {
     display: none;
+  }
+  .about-button {
+    height: 44px;
+  }
+  .about-button .when + svg {
+    display: block;
+  }
+  .bar,
+  .about .pop-wrap {
+    position: static;
+  }
+  .about .pop {
+    top: calc(var(--bar) + 6px);
+    right: 10px;
+    left: 10px;
+    width: auto;
+    max-width: none;
   }
   .bar nav {
     flex: 1;
