@@ -139,7 +139,9 @@ def run_sizes(args: argparse.Namespace) -> int:
         by_id = {company_id(row["company"]): row["wikidata"] for row in csv.DictReader(f)}
     pins = {name: by_id[company_id(name)] for name in links if company_id(name) in by_id}
     if args.pinned:
-        links = {name: links[name] for name in pins}
+        only = ("Cencora", "Roku", "Zipline", "Toll Brothers", "Caterpillar", "Apple")
+        links = {name: links[name] for name in links if name in only}
+        print(sorted(links))
     elif args.new_only:
         # Most companies have no record, so one that wasn't found isn't looked for every day.
         tried = json.loads(TRIED.read_text(encoding="utf-8")) if TRIED.exists() else {}

@@ -521,6 +521,8 @@ def look_up(
         if found := infobox_employees(box):
             m.box = (int(found[1] or 0), found[0])
         m.box_hq = infobox_headquarters(box)
+        if m.name in ("Cencora", "Roku", "Zipline", "Toll Brothers", "Caterpillar Inc.", "Apple"):
+            log(f"=== {m.name}\n" + "\n".join(line for line in box.split("\n")[:70]))
         m.hq = us_city_in(m.box_hq) or m.hq
 
     rows, review = [], []
