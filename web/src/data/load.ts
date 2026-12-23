@@ -1,8 +1,10 @@
 import { jobKey, safeLink } from '../lib/jobKey'
 import { sizeGroup } from '../lib/labels'
+import { roleLabeler, type RoleRules } from '../lib/roles'
 import type {
   Company,
   CompanyFile,
+  LocalEmployer,
   PlaceFile,
   Posting,
   PostingFile,
@@ -24,6 +26,7 @@ export function join(
   companyFiles: CompanyFile[],
   placeFiles: PlaceFile[],
   status: StatusFile,
+  local: LocalEmployer[] = [],
 ): RadarData {
   const companies = new Map<string, Company>(
     companyFiles.map((c) => [c.id, { ...c, size: sizeGroup(c.size_range) }]),
@@ -55,6 +58,7 @@ export function join(
     byKey: new Map(joined.flatMap((p) => p.keys.map((key) => [key, p] as const))),
     companies,
     places,
+    local,
     status,
   }
 }
@@ -66,9 +70,13 @@ export async function loadData(): Promise<RadarData> {
       read<CompanyFile[]>('companies.json'),
       read<PlaceFile[]>('locations.json'),
       read<StatusFile>('status.json'),
+      read<LocalEmployer[]>('local.json'),
     ])),
   )
 }
+
+/** The words that decide a role type, for applications that aren't in the listings. */
+export const loadRoles = () => read<RoleRules>('roles.json').then(roleLabeler)
 
 let closed: Promise<Map<string, number>> | undefined
 

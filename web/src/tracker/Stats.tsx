@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import type { RadarData } from '../data/types'
+import { useEffect, useMemo, useState } from 'react'
+import { loadRoles } from '../data/load'
+import type { RadarData, Role } from '../data/types'
 import { Popover } from '../design/Popover'
 import { useSearch } from '../explore/state'
 import { fromDay, shortDate } from '../lib/dates'
@@ -28,9 +29,11 @@ export function Stats({ applications, data }: { applications: Application[]; dat
   const [by, setBy] = useState<GroupBy>('size')
   const all = useMemo(() => sent(applications), [applications])
   const count = (outcome: Outcome) => all.filter((app) => outcomeOf(app) === outcome).length
+  const [roleOf, setRoleOf] = useState<(title: string) => Role>(() => () => 'other' as const)
+  useEffect(() => void loadRoles().then((labeler) => setRoleOf(() => labeler)), [])
   const rows = useMemo(
-    () => groups(applications, by, { data, start }),
-    [applications, by, data, start],
+    () => groups(applications, by, { data, start, roleOf }),
+    [applications, by, data, start, roleOf],
   )
   const pace = useMemo(() => weeks(applications), [applications])
 

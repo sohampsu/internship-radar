@@ -35,6 +35,8 @@ export function Board({ applications, selected, onOpen }: Props) {
     <div className="board">
       {STAGE_ORDER.map((stage) => {
         const apps = applications.filter((app) => app.stage === stage)
+        // The ones wanted most come first, while there's still a choice of where to apply.
+        if (stage === 'saved') apps.sort((a, b) => (b.excitement ?? 0) - (a.excitement ?? 0))
         return (
           <section
             key={stage}

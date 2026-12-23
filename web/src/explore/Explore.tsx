@@ -3,6 +3,7 @@ import type { Posting, RadarData } from '../data/types'
 import { Icon } from '../design/Icon'
 import { Popover } from '../design/Popover'
 import { today } from '../lib/dates'
+import { milesBetween } from '../lib/geo'
 import { nextUseful, run, SORTS, type Hit, type Sort } from '../lib/filters'
 import { plural, ROLES } from '../lib/labels'
 import { go } from '../lib/route'
@@ -24,7 +25,7 @@ import {
 import { CompanyPanel } from './CompanyPanel'
 import './explore.css'
 import { PostingPanel } from './PostingPanel'
-import { Results } from './Results'
+import { Results, type Nearby } from './Results'
 import type { RowState } from './Row'
 import { SavedSearches } from './SavedSearches'
 import { Filters, Sentence, TextSearch } from './SearchBar'
@@ -127,6 +128,19 @@ export function Explore({ data, role, company }: Props) {
     [data],
   )
 
+  const local = useMemo(
+    () =>
+      data.local
+        .map((employer) => ({ ...employer, miles: milesBetween(search.start, employer) }))
+        .filter(
+          ({ name, miles }) =>
+            (search.miles === null || miles <= search.miles) &&
+            name.toLowerCase().includes(search.text.toLowerCase()),
+        )
+        .sort((a, b) => a.miles - b.miles),
+    [data, search.start, search.miles, search.text],
+  )
+
   const next = nextUseful(shown, search.miles)
   const roleWords = search.roles.length === 1 ? `${ROLES[search.roles[0]!].toLowerCase()} ` : ''
   const empty = (
@@ -184,7 +198,15 @@ export function Explore({ data, role, company }: Props) {
         <div className="sheet-gap" aria-hidden="true">
           <i />
         </div>
-        <div className="sheet-body">
+        <div
+          className="sheet-body"
+          onFocusCapture={(event) => {
+            // On a phone, typing pulls the list up, so matches show above the keyboard.
+            if (!narrow || !(event.target instanceof HTMLInputElement)) return
+            if (event.target.type !== 'text' && event.target.type !== 'search') return
+            sheet?.scrollTo({ top: event.currentTarget.offsetTop, behavior: 'smooth' })
+          }}
+        >
           <div className="search">
             <Sentence search={search} />
             <Filters search={search} hasApplied={mine.applied.size > 0} />
@@ -230,6 +252,7 @@ export function Explore({ data, role, company }: Props) {
             inside={listed}
             remote={town ? [] : shown.remote}
             unclear={town ? [] : shown.unclear}
+            local={town || search.box ? NONE : local}
             empty={empty}
             selected={role ?? null}
             stateOf={stateOf}
@@ -281,6 +304,8 @@ export function Explore({ data, role, company }: Props) {
     </div>
   )
 }
+
+const NONE: Nearby[] = []
 
 function useNarrow(): boolean {
   const query = '(max-width: 859px)'

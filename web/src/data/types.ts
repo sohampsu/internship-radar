@@ -77,11 +77,21 @@ export interface Posting {
   text: string
 }
 
+/** A nearby employer whose openings can't be read automatically. */
+export interface LocalEmployer {
+  name: string
+  town: string
+  lat: number
+  lng: number
+  url: string
+}
+
 export interface RadarData {
   postings: Posting[]
   byId: Map<string, Posting>
   byKey: Map<string, Posting>
   companies: Map<string, Company>
   places: Map<string, Place>
+  local: LocalEmployer[]
   status: StatusFile
 }

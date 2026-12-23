@@ -1,11 +1,12 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { LocalEmployer } from '../data/types'
 import { Icon } from '../design/Icon'
 import type { Hit } from '../lib/filters'
-import { plural } from '../lib/labels'
+import { distance, plural } from '../lib/labels'
 import { Row, type RowState } from './Row'
 
-export type GroupId = 'remote' | 'unclear'
+export type GroupId = 'remote' | 'unclear' | 'local'
 
 const GROUPS: Record<GroupId, { name: string; about: string }> = {
   remote: { name: 'Remote', about: 'Not tied to a place, so not on the map.' },
@@ -13,11 +14,19 @@ const GROUPS: Record<GroupId, { name: string; about: string }> = {
     name: 'City not stated',
     about: 'The posting names only a state or country, so there is no distance to show.',
   },
+  local: {
+    name: 'Check these yourself',
+    about:
+      "These nearby employers' openings can't be read automatically. Each opens a hiring page.",
+  },
 }
 
 type Item =
   | { kind: 'row'; key: string; hit: Hit }
   | { kind: 'group'; key: string; id: GroupId; count: number }
+  | { kind: 'local'; key: string; employer: Nearby }
+
+export type Nearby = LocalEmployer & { miles: number }
 
 interface Props {
   /** The element that scrolls, or null until it's on the page. */
@@ -25,6 +34,7 @@ interface Props {
   inside: Hit[]
   remote: Hit[]
   unclear: Hit[]
+  local: Nearby[]
   empty: ReactNode
   selected: string | null
   stateOf: (hit: Hit) => RowState
@@ -35,7 +45,7 @@ interface Props {
 
 /** The list. Only the rows on screen are drawn, so thousands scroll smoothly. */
 export function Results(props: Props) {
-  const { scroller, inside, remote, unclear, empty, selected, stateOf } = props
+  const { scroller, inside, remote, unclear, local, empty, selected, stateOf } = props
   const [open, setOpen] = useState<GroupId | null>(null)
   const list = useRef<HTMLDivElement>(null)
   const [margin, setMargin] = useState(0)
@@ -52,8 +62,15 @@ export function Results(props: Props) {
       all.push({ kind: 'group', key: id, id, count: hits.length })
       if (open === id) all.push(...rows(hits, id))
     }
+    if (local.length) {
+      all.push({ kind: 'group', key: 'local', id: 'local', count: local.length })
+      if (open === 'local')
+        all.push(
+          ...local.map((e): Item => ({ kind: 'local', key: `local-${e.name}`, employer: e })),
+        )
+    }
     return all
-  }, [inside, remote, unclear, open])
+  }, [inside, remote, unclear, local, open])
 
   // The list starts below the search controls, whose height changes with the filters.
   useLayoutEffect(() => {
@@ -113,6 +130,8 @@ export function Results(props: Props) {
                   onSave={props.onSave}
                   onHover={props.onHover}
                 />
+              ) : item.kind === 'local' ? (
+                <LocalRow employer={item.employer} />
               ) : (
                 <section className={`group${open === item.id ? ' open' : ''}`}>
                   <button
@@ -121,7 +140,8 @@ export function Results(props: Props) {
                     onClick={() => setOpen(open === item.id ? null : item.id)}
                   >
                     <span>
-                      <b>{GROUPS[item.id].name}</b> {plural(item.count, 'opening')}
+                      <b>{GROUPS[item.id].name}</b>{' '}
+                      {plural(item.count, item.id === 'local' ? 'employer' : 'opening')}
                     </span>
                     <Icon name="down" size={16} />
                   </button>
@@ -133,5 +153,26 @@ export function Results(props: Props) {
         })}
       </div>
     </div>
+  )
+}
+
+function LocalRow({ employer }: { employer: Nearby }) {
+  const [number, unit] = distance(employer.miles)
+  return (
+    <article className="row">
+      <p className="miles">
+        <b>{number}</b>
+        <span>{unit}</span>
+      </p>
+      <div className="what">
+        <h3>
+          <a href={employer.url} target="_blank" rel="noreferrer noopener">
+            {employer.name}
+          </a>
+        </h3>
+        <p className="where">{employer.town}</p>
+      </div>
+      <Icon name="out" size={18} />
+    </article>
   )
 }

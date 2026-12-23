@@ -167,7 +167,7 @@ describe('stats', () => {
 
   test('small groups get counts but no percentage', () => {
     const apps = [...applied(9, { companyId: 'northwind' }), ...applied(10), afterInterview]
-    expect(groups(apps, 'size', { data, start: DEFAULT_START })).toEqual([
+    expect(groups(apps, 'size', { data, start: DEFAULT_START, roleOf: () => 'other' })).toEqual([
       { name: 'Small', total: 9, counts: { step: 0, no: 0, waiting: 9 } },
       { name: 'Size unknown', total: 11, counts: { step: 1, no: 0, waiting: 10 }, rate: 1 / 11 },
     ])

@@ -1,7 +1,7 @@
-import type { RadarData } from '../data/types'
+import type { RadarData, Role } from '../data/types'
 import { addDays, daysBetween, fromDay, today } from '../lib/dates'
 import { milesBetween, type Point } from '../lib/geo'
-import { SIZES } from '../lib/labels'
+import { ROLES, SIZES } from '../lib/labels'
 import type { Application, Stage } from './model'
 
 /** What came of an application. A next step counts even if a rejection followed it. */
@@ -39,10 +39,11 @@ export function funnel(apps: Application[]): { stage: Stage; count: number }[] {
   return order.map((stage, i) => ({ stage, count: furthest.filter((f) => f >= i).length }))
 }
 
-export type GroupBy = 'size' | 'distance' | 'source' | 'resume'
+export type GroupBy = 'size' | 'distance' | 'role' | 'source' | 'resume'
 export const GROUP_BY: Record<GroupBy, string> = {
   size: 'Company size',
   distance: 'Distance',
+  role: 'Role type',
   source: 'Where you found it',
   resume: 'Resume',
 }
@@ -61,8 +62,9 @@ export const ENOUGH = 10
 export function groups(
   apps: Application[],
   by: GroupBy,
-  { data, start }: { data: RadarData; start: Point },
+  context: { data: RadarData; start: Point; roleOf: (title: string) => Role },
 ): Group[] {
+  const { data, start, roleOf } = context
   const nameOf = (app: Application): string => {
     if (by === 'size') {
       const size = (app.companyId && data.companies.get(app.companyId)?.size) || 'unknown'
@@ -72,6 +74,10 @@ export function groups(
       if (app.lat === undefined || app.lng === undefined) return 'Place not known'
       const miles = milesBetween(start, { lat: app.lat, lng: app.lng })
       return miles <= 30 ? 'Within 30 miles' : miles <= 100 ? '30 to 100 miles' : 'Over 100 miles'
+    }
+    if (by === 'role') {
+      const listed = app.key ? data.byKey.get(app.key)?.roles[0] : undefined
+      return app.title || listed ? ROLES[listed ?? roleOf(app.title)] : 'Role not recorded'
     }
     return (by === 'source' ? app.foundOn : app.resume) || 'Not recorded'
   }

@@ -40,12 +40,16 @@ test('changing the place and distance changes the list, and a reload keeps both'
   await page.getByRole('button', { name: '15', exact: true }).click()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/miles=15/)
-  const count = await page.locator('.list-head b').textContent()
-  expect(Number(count!.replace(/\D/g, ''))).toBeGreaterThan(50)
+  const [lat, lng] = new URL(page.url()).searchParams.get('at')!.split(',').map(Number)
+  const expected = postings.filter(
+    (p) => openToBachelors(p) && nearest(p, { lat: lat!, lng: lng! }) <= 15,
+  ).length
+  expect(expected).toBeGreaterThan(50)
+  await expect(page.locator('.list-head b')).toHaveText(`${expected} openings`)
 
   await page.reload()
   await expect(page.getByRole('combobox', { name: /Starting point/ })).toHaveValue(/Mountain View/)
-  await expect(page.locator('.list-head b')).toHaveText(count!)
+  await expect(page.locator('.list-head b')).toHaveText(`${expected} openings`)
 })
 
 test('company size filters agree with the data', async ({ page }) => {
@@ -181,4 +185,29 @@ test('phone: the list pulls up over the map and a posting opens over it @phone',
   // Nothing should make the page scroll sideways.
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   expect(wide).toBeLessThanOrEqual(0)
+})
+
+test('nearby employers that cannot be read are linked to instead', async ({ page }) => {
+  await start(page)
+  await page.locator('.sheet').evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await page.getByRole('button', { name: /^Check these yourself/ }).click()
+  await page.locator('.sheet').evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await expect(page.getByRole('link', { name: 'Main Line Health' })).toHaveAttribute(
+    'href',
+    /^https:/,
+  )
+})
+
+test('phone: filters open where they can be reached @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'only on a phone')
+  await start(page)
+  await page.getByRole('button', { name: 'Company size' }).click()
+  await expect(page.getByRole('checkbox', { name: /Startup/ })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('checkbox', { name: /Large/ }).check()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/size=large/)
+
+  await page.getByRole('combobox', { name: /Starting point/ }).tap()
+  await page.keyboard.type('state coll')
+  await expect(page.getByRole('option', { name: 'State College, PA' })).toBeInViewport()
 })
