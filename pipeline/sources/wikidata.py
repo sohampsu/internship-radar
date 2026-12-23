@@ -240,6 +240,7 @@ def choose(
         c
         for c in candidates
         if c.is_employer
+        and c.names
         # "Haskell" the builder is not Haskell University, and "MBDA" is not an agency.
         and (not _PUBLIC_SITE.search(domain(c.website or "")) or _PUBLIC_NAME.search(name))
     ]

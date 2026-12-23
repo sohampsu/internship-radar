@@ -126,6 +126,12 @@ def test_the_parent_beats_its_subsidiaries():
     assert choose("Amgen", set(), set(), [branch, parent]) == (parent, "exact name")
 
 
+def test_a_record_without_an_english_name_is_passed_over():
+    nameless = Facts(qid="Q8", name="", is_employer=True, sitelinks=9)
+    known = company("Northwind Robotics Works", qid="Q9", also=["Northwind Robotics"])
+    assert choose("Northwind Robotics", set(), set(), [nameless, known]) == (known, "exact name")
+
+
 def test_two_similar_companies_are_left_unmatched():
     a, b = company("Ramp", "https://ramp.com", "Q1"), company("Ramp", "https://ramp.org", "Q2")
     assert choose("Ramp", set(), {"ramp"}, [a])[0] is a
