@@ -1,10 +1,15 @@
 name: Company sizes
 
-# Looks up every company and saves the result to the "company-sizes" branch, so it can be
-# read and corrected before it is merged. Run it by hand from the Actions tab.
+# Looks companies up and saves the result to the "company-sizes" branch, so it can be read and
+# corrected before it is merged. Run it by hand from the Actions tab.
 on:
   workflow_dispatch:
     inputs:
+      companies:
+        description: Which companies
+        type: choice
+        options: [all, pinned]
+        default: all
       frozen:
         description: Use the pinned December 22 list
         type: boolean
@@ -25,7 +30,10 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install -e .
-      - run: python -m pipeline sizes ${{ inputs.frozen && '--frozen' || '' }}
+      - run: >
+          python -m pipeline sizes
+          ${{ inputs.frozen && '--frozen' || '' }}
+          ${{ inputs.companies == 'pinned' && '--pinned' || '' }}
       - name: Save the result to a branch
         run: |
           git config user.name "Soham Petkar"

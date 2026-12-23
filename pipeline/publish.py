@@ -65,6 +65,11 @@ def write_data(
     }
 
 
+def write_local(out: Path, employers: list[dict]) -> None:
+    """Write the nearby employers whose openings can't be read, for the app to link to."""
+    _write(out / "local.json", employers)
+
+
 def write_search(out: Path, gazetteer: Gazetteer) -> int:
     """Write the starting point search as small files, one per first letter or digit.
 

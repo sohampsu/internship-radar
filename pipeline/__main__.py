@@ -10,16 +10,18 @@ import time
 from pathlib import Path
 
 from pipeline.build import build
-from pipeline.clean import company_id
+from pipeline.clean import company_id, job_key
 from pipeline.merge import merge
+from pipeline.models import RawPosting
 from pipeline.place import Gazetteer
-from pipeline.publish import write_data, write_report, write_search
-from pipeline.sources import simplify, wikidata
+from pipeline.publish import write_data, write_local, write_report, write_search
+from pipeline.sources import boards, local, simplify, wikidata
 
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "web" / "public" / "data"
 SIZES = ROOT / "reference" / "company_sizes.csv"
 RECENT_SIZES = ROOT / ".cache" / "company_sizes_recent.csv"
+PINS = ROOT / "reference" / "company_pins.csv"
 
 
 def _previous_count(path: Path | None) -> int | None:
@@ -29,6 +31,35 @@ def _previous_count(path: Path | None) -> int | None:
         return None
 
 
+def read_boards(
+    rows: list[RawPosting], employers: list[local.Employer], gazetteer: Gazetteer, now: int
+) -> tuple[list[RawPosting], dict]:
+    """Check rows against their employers' own boards, and add what the main list missed."""
+    names = {employer.board: employer.name for employer in employers if employer.board}
+    for row in rows:
+        if row.is_open and (board := boards.board_of(row.url)):
+            names.setdefault(board, row.company)
+    read = boards.read_boards(names)
+    known = {job_key(row.url) for row in rows if row.url.startswith("http")}
+    rows, closed = boards.recheck(rows, read, now)
+    extras = boards.extra_postings(read, names, known, gazetteer.find)
+    print(
+        f"{len(read.jobs)} of {len(names)} hiring boards read: {closed} postings had closed, "
+        f"{len(extras)} more internships found"
+    )
+    report = ROOT / "build" / "board_postings.csv"
+    _write_rows(report, [{"company": r.company, "title": r.title, "places": "; ".join(r.locations),
+                          "url": r.url} for r in extras])  # fmt: skip
+    return rows + extras, {
+        "ok": len(read.jobs) >= len(names) / 2,
+        "rows": len(extras),
+        "read_at": now,
+        "boards": len(read.jobs),
+        "failed": len(read.failed),
+        "closed": closed,
+    }
+
+
 def run_build(args: argparse.Namespace) -> int:
     started = time.time()
     raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download()
@@ -36,6 +67,9 @@ def run_build(args: argparse.Namespace) -> int:
     sources = {"simplify": {"ok": True, "rows": len(rows), "read_at": int(started)}}
 
     gazetteer = Gazetteer()
+    employers = local.load()
+    if args.boards:
+        rows, sources["boards"] = read_boards(rows, employers, gazetteer, int(started))
     done = build(
         rows, gazetteer, sources, _previous_count(args.previous), recent_sizes=RECENT_SIZES
     )
@@ -54,6 +88,7 @@ def run_build(args: argparse.Namespace) -> int:
     sizes = write_data(
         args.out, done.postings, done.companies, done.places, done.closed, done.status
     )
+    write_local(args.out, local.to_check_by_hand(employers, gazetteer.find))
     towns = write_search(args.out, gazetteer)
     print(f"  {towns} starting points searchable")
     print("  " + ", ".join(f"{name} {size // 1024} KB" for name, size in sizes.items()))
@@ -85,13 +120,27 @@ def run_sizes(args: argparse.Namespace) -> int:
     links: dict[str, list[str]] = {}
     for opening in openings:
         links.setdefault(opening.company, []).extend(opening.links)
-    out = SIZES
-    if args.new_only:
-        out, known = RECENT_SIZES, _names_in(SIZES)
+    with PINS.open(encoding="utf-8", newline="") as f:
+        by_id = {company_id(row["company"]): row["wikidata"] for row in csv.DictReader(f)}
+    pins = {name: by_id[company_id(name)] for name in links if company_id(name) in by_id}
+    if args.pinned:
+        links = {name: links[name] for name in pins}
+    elif args.new_only:
+        known = _names_in(SIZES) | by_id.keys()
         links = {name: found for name, found in links.items() if company_id(name) not in known}
 
-    rows, review, candidates = wikidata.look_up(links, Gazetteer().nearest_us_city)
-    _write_rows(out, rows)
+    rows, review, candidates = wikidata.look_up(links, Gazetteer().nearest_us_city, pins=pins)
+    if args.new_only:
+        # Nobody has read these yet, so only the strongest evidence counts.
+        rows = [row for row in rows if row["matched_by"] == "website"]
+        _write_rows(RECENT_SIZES, rows)
+    elif args.pinned:
+        done = {company_id(name) for name in pins}
+        with SIZES.open(encoding="utf-8", newline="") as f:
+            kept = [row for row in csv.DictReader(f) if company_id(row["company"]) not in done]
+        _write_rows(SIZES, sorted(kept + rows, key=lambda row: row["company"].lower()))
+    else:
+        _write_rows(SIZES, rows)
     _write_rows(ROOT / "build" / "size_review.csv", review)
     (ROOT / "build" / "size_candidates.json").write_text(
         json.dumps(candidates, ensure_ascii=False, indent=1), encoding="utf-8"
@@ -109,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     b = commands.add_parser("build", help="fetch the sources and write the app's data files")
     b.add_argument("--frozen", action="store_true", help="use the pinned December 22 list")
+    b.add_argument("--boards", action="store_true", help="also read employers' own hiring boards")
     b.add_argument("--out", type=Path, default=OUT)
     b.add_argument("--previous", type=Path, help="status.json from the last good build")
     b.set_defaults(run=run_build)
@@ -118,6 +168,11 @@ def main(argv: list[str] | None = None) -> int:
         "--new-only",
         action="store_true",
         help="only companies missing from reference/company_sizes.csv",
+    )
+    s.add_argument(
+        "--pinned",
+        action="store_true",
+        help="only the companies in reference/company_pins.csv, updating their rows",
     )
     s.set_defaults(run=run_sizes)
     args = parser.parse_args(argv)
