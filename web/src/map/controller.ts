@@ -22,7 +22,9 @@ import { baseStyle, MAP_COLORS, MEDIUM, SEMIBOLD, type Theme } from './style'
 setWorkerUrl(workerUrl)
 
 const US: Box = [-124.5, 25, -67, 49]
-const SWEEP_MS = 800
+const SWEEP_MS = 900
+/** Circles are revealed in steps, because each step is worked out on the map's second thread. */
+const REVEAL_MS = 90
 /** How long to wait for the first map tile before drawing the built-in map. */
 const TILE_PATIENCE_MS = 7000
 
@@ -138,11 +140,11 @@ export class RadarMapController {
 
     if (next.inside !== last.inside || next.outside !== last.outside) this.drawDots()
     if (next.hovered !== last.hovered || next.selected !== last.selected) this.drawHighlight()
-    if (moved || next.miles !== last.miles || next.box !== last.box) {
+    if (moved && next.miles !== null && !next.box) this.arrive()
+    else if (moved || next.miles !== last.miles || next.box !== last.box) {
       this.drawRange()
       if (!this.dragging && !next.box) this.frameRing(moved)
     }
-    if (moved && next.miles !== null) this.sweep()
   }
 
   /** Bring a posting into the part of the map that isn't covered, or go back when it closes. */
@@ -183,6 +185,16 @@ export class RadarMapController {
     })
   }
 
+  /** Go to a new starting point with nothing drawn, then draw outward from it. */
+  private arrive(): void {
+    cancelAnimationFrame(this.frame)
+    this.drawn = 0
+    this.drawRange()
+    this.reveal()
+    this.map.once('moveend', () => this.sweep())
+    this.frameRing(true)
+  }
+
   private fallBack(): void {
     if (this.tilesSeen || !this.useTiles) return
     this.useTiles = false
@@ -200,7 +212,8 @@ export class RadarMapController {
     const empty = collection([])
     const firstLabel = map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
 
-    map.addSource('range', { type: 'geojson', data: empty })
+    // No simplifying, or the ring would start out as an octagon.
+    map.addSource('range', { type: 'geojson', data: empty, tolerance: 0 })
     map.addSource('guides', { type: 'geojson', data: empty })
     map.addSource('outside', { type: 'geojson', data: empty })
     map.addSource('highlight', { type: 'geojson', data: empty })
@@ -371,6 +384,7 @@ export class RadarMapController {
     this.drawDots()
     this.drawHighlight()
     this.drawRange()
+    this.reveal()
     if (first && this.view.miles !== null) this.sweep()
   }
 
@@ -408,6 +422,10 @@ export class RadarMapController {
     const shown = miles === null || box ? null : Math.min(miles, this.drawn)
     this.source('range')?.setData(shown ? rangeFeature(start, shown) : collection([]))
     this.source('guides')?.setData(box ? collection([]) : guideFeatures(start, miles))
+  }
+
+  /** Show the circles the ring has passed. */
+  private reveal(): void {
     const reached: FilterSpecification | null =
       this.drawn === Infinity ? null : ['<=', ['get', 'miles'], this.drawn]
     this.map.setFilter('inside', reached)
@@ -424,13 +442,21 @@ export class RadarMapController {
     if (full === null || stillness()) {
       this.drawn = Infinity
       this.drawRange()
+      this.reveal()
       return
     }
     const began = performance.now()
+    let revealed = began
     const step = (now: number) => {
       const t = Math.min(1, (now - began) / SWEEP_MS)
-      this.drawn = t < 1 ? Math.max(0.5, full * (1 - (1 - t) ** 3)) : Infinity
-      if (this.ready) this.drawRange()
+      this.drawn = t < 1 ? Math.max(0.5, full * (1 - (1 - t) ** 2)) : Infinity
+      if (this.ready) {
+        this.drawRange()
+        if (t === 1 || now - revealed > REVEAL_MS) {
+          revealed = now
+          this.reveal()
+        }
+      }
       if (t < 1) this.frame = requestAnimationFrame(step)
     }
     this.frame = requestAnimationFrame(step)
@@ -502,6 +528,7 @@ export class RadarMapController {
       this.dragging = true
       this.drawn = Infinity
       cancelAnimationFrame(this.frame)
+      this.reveal()
       element.classList.add('held')
     })
     element.addEventListener('pointermove', (event) => {
