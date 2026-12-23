@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import httpx
 import pytest
 
@@ -223,6 +225,41 @@ def test_look_up_end_to_end():
     assert (second["employees"], second["source"]) == (75, "Wikipedia")
     assert [r["company"] for r in review] == ["Unknown LLC"]
     assert candidates["Second"][0]["qid"] == "Q2"
+
+
+def test_a_record_chosen_by_hand_is_used_as_it_is():
+    links = {"Second": ["https://example.com/jobs/1"], "Example Co": []}
+    pins = {"Second": "Q1", "Example Co": "none", "Not hiring today": "Q9"}
+    rows, review, _ = look_up(links, lambda *_: None, FakeClient(), log=str, pins=pins)
+    assert [(row["company"], row["matched_to"]) for row in rows] == [("Second", "Example")]
+    assert [(r["company"], r["reason"]) for r in review] == [
+        ("Example Co", "checked by hand, no good record")
+    ]
+
+
+def test_a_headquarters_abroad_is_named_by_its_town():
+    """A building or street says little, so the first place with a population is used."""
+
+    def place(name, part_of=None, people=None):
+        claims = {"P17": [link_to("Q99")]}
+        if part_of:
+            claims["P131"] = [link_to(part_of)]
+        if people:
+            claims["P1082"] = [quantity(people)]
+        return {"labels": {"en": {"value": name}}, "claims": claims}
+
+    records = {
+        "Q10": place("341 George Street", part_of="Q11"),
+        "Q11": place("Sydney", people=5_000_000),
+        "Q99": {"labels": {"en": {"value": "Australia"}}, "claims": {}},
+    }
+    client = SimpleNamespace(
+        entities=lambda ids, props: {i: records[i] for i in ids if i in records}
+    )
+
+    facts = Facts(qid="Q1", name="Example", hq_id="Q10")
+    wikidata._add_places([facts], lambda *_: None, client)
+    assert facts.hq == "Sydney, Australia"
 
 
 def test_the_client_waits_and_tries_again_when_the_service_is_busy(monkeypatch):

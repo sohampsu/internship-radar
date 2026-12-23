@@ -1,0 +1,40 @@
+"""Checks on the files that are edited by hand."""
+
+import csv
+import re
+from pathlib import Path
+
+from pipeline.clean import company_id
+from pipeline.size import RANGES, TOP_RANGE
+
+REFERENCE = Path(__file__).parent.parent / "reference"
+
+
+def rows(name: str) -> list[dict[str, str]]:
+    with (REFERENCE / name).open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_each_company_is_listed_once():
+    for name in ("company_sizes.csv", "company_pins.csv", "company_fixes.csv"):
+        ids = [company_id(row["company"]) for row in rows(name)]
+        assert len(ids) == len(set(ids)), name
+
+
+def test_pins_are_record_numbers_with_a_reason_when_there_is_none():
+    for row in rows("company_pins.csv"):
+        assert re.fullmatch(r"Q\d+|none", row["wikidata"]), row
+        assert row["wikidata"] != "none" or row["note"], row
+
+
+def test_fixes_say_why_and_use_known_ranges():
+    known = {name for _, name in RANGES} | {TOP_RANGE, ""}
+    for row in rows("company_fixes.csv"):
+        assert row["note"], row
+        assert row["size_range"] in known, row
+        assert row["employees"] == "-" or not row["employees"] or int(row["employees"]) > 0
+
+
+def test_every_size_has_a_source():
+    for row in rows("company_sizes.csv"):
+        assert not row["employees"] or row["source_url"].startswith("https://"), row

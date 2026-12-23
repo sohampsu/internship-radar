@@ -43,7 +43,7 @@ def load_companies(
 
     reference/company_sizes.csv is the reviewed table, written by `python -m pipeline sizes`.
     `recent` holds companies looked up since then, which nobody has reviewed yet.
-    reference/company_fixes.csv is kept by hand and always wins.
+    reference/company_fixes.csv is kept by hand and always wins. A dash there clears a value.
     """
     facts = {company_id(r["company"]): r for r in _read(recent)} if recent else {}
     facts |= {company_id(r["company"]): r for r in _read(reference / "company_sizes.csv")}
@@ -51,7 +51,9 @@ def load_companies(
     companies = []
     for name in sorted(set(names), key=str.lower):
         row = dict(facts.get(company_id(name), {}))
-        row.update({k: v for k, v in fixes.get(company_id(name), {}).items() if v})
+        for column, value in fixes.get(company_id(name), {}).items():
+            if value:
+                row[column] = "" if value == "-" else value
         employees = int(row["employees"]) if row.get("employees") else None
         size = row.get("size_range") or (range_for(employees) if employees else None)
         companies.append(

@@ -24,7 +24,7 @@ AGENT = "InternshipRadar/0.1 (https://github.com/sohampsu/internship-radar)"
 
 EMPLOYEES, WEBSITE, INCEPTION, HEADQUARTERS, INDUSTRY = "P1128", "P856", "P571", "P159", "P452"
 KIND, POINT_IN_TIME, ENDED, COORDINATES = "P31", "P585", "P582", "P625"
-COUNTRY, PART_OF = "P17", "P131"
+COUNTRY, PART_OF, POPULATION = "P17", "P131", "P1082"
 # Statements that companies have and people, films or towns don't: headcount, industry,
 # headquarters, legal form, stock exchange, parent company, chief executive.
 EMPLOYER_SIGNS = (EMPLOYEES, INDUSTRY, HEADQUARTERS, "P1454", "P414", "P749", "P169")
@@ -384,8 +384,8 @@ Locate = Callable[[str, float, float], str | None]
 def _add_places(facts: Iterable[Facts], locate: Locate, client: Client) -> None:
     """Fill in headquarters and industry names.
 
-    Headquarters are sometimes a building. In that case walk up through what it is part of
-    until a US city we know turns up.
+    Headquarters are sometimes a building or a street. In that case walk up through what it is
+    part of until a US city we know turns up, or anywhere else, a place with a population.
     """
     facts = list(facts)
     props = "labels|claims"
@@ -401,6 +401,7 @@ def _add_places(facts: Iterable[Facts], locate: Locate, client: Client) -> None:
     def city(qid: str | None) -> str | None:
         first = _text(known.get(qid or ""), "labels")
         nation = _text(known.get(_item(known.get(qid or ""), COUNTRY) or ""), "labels")
+        town = None
         for _ in range(5):
             entity = known.get(qid or "")
             if not entity:
@@ -409,10 +410,13 @@ def _add_places(facts: Iterable[Facts], locate: Locate, client: Client) -> None:
                 point = _value(points[0])
                 if here := locate(_text(entity, "labels"), point["latitude"], point["longitude"]):
                     return here
+            if not town and _values(entity, POPULATION):
+                town = _text(entity, "labels")
             qid = _item(entity, PART_OF)
         if nation in ("United States", ""):
             return None
-        return f"{first}, {nation}" if first != nation else first
+        town = town or first
+        return f"{town}, {nation}" if town != nation else town
 
     for f in facts:
         f.hq = city(f.hq_id)
@@ -424,12 +428,15 @@ def look_up(
     locate: Locate,
     client: Client | None = None,
     log: Callable[[str], None] = print,
+    pins: dict[str, str] | None = None,
 ) -> tuple[list[dict], list[dict], dict[str, list[dict]]]:
     """Return rows for reference/company_sizes.csv, near misses to review, and every candidate.
 
     `locate` turns a city name and its coordinates into "City, ST" when it is in the US.
+    `pins` holds companies whose record a person has chosen, or "none" where all were wrong.
     """
     client = client or Client()
+    pins = {name: pin for name, pin in (pins or {}).items() if name in links_by_company}
     seen: dict[str, Facts] = {}
     candidates: dict[str, list[Facts]] = {name: [] for name in links_by_company}
 
@@ -453,11 +460,23 @@ def look_up(
                 seen[i] for i in dict.fromkeys(ids) if i in seen and i not in known
             ]
 
+    pinned = {
+        qid: read_entity(entity)
+        for qid, entity in client.entities(
+            {pin for pin in pins.values() if pin != "none"},
+            "labels|aliases|descriptions|claims|sitelinks",
+        ).items()
+    }
+
     def match(name: str) -> tuple[Facts | None, str]:
+        if name in pins:
+            chosen = pinned.get(pins[name])
+            return chosen, "chosen by hand" if chosen else "checked by hand, no good record"
         return choose(name, *handles(links_by_company[name]), candidates[name])
 
-    search(sorted(links_by_company), ("",))
-    search([n for n in sorted(links_by_company) if not match(n)[0]], ENDINGS)
+    unpinned = sorted(links_by_company.keys() - pins.keys())
+    search(unpinned, ("",))
+    search([n for n in unpinned if not match(n)[0]], ENDINGS)
 
     matches = {name: match(name) for name in links_by_company}
     chosen = {m.qid: m for m, _ in matches.values() if m}

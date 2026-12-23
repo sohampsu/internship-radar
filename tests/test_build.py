@@ -151,3 +151,7 @@ def test_company_corrections_win_and_unknown_stays_unknown(tmp_path):
     assert (known.size_range, known.size_source) == ("1001-5000", "Annual report")
     assert known.hq == "Media, PA"
     assert unknown.size_range is None and unknown.size_source is None
+
+    (tmp_path / "company_fixes.csv").write_text("company,employees,hq\nExample Co,-,\n")
+    [cleared] = load_companies(["Example Co"], tmp_path)
+    assert (cleared.size_range, cleared.hq) == (None, "Media, PA"), "a dash clears a value"

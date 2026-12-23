@@ -193,6 +193,8 @@ class Gazetteer:
 
     def nearest_us_city(self, name: str, lat: float, lng: float) -> str | None:
         """Give a city its state, using coordinates to tell apart cities that share a name."""
+        if name.lower() in STATE_CODES:
+            return None
         best = None
         for (country, region, key), city in self._cities.items():
             if country == "US" and region and key in (fold(name), f"{fold(name)} city"):
