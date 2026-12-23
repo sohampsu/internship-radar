@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { start } from './helpers'
+
+const SAMPLE = readFileSync('tests/fixtures/sample-applications.csv', 'utf8')
+
+/** Check a screen against WCAG 2.2 AA, contrast included. */
+async function check(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  expect(
+    violations.flatMap((v) =>
+      v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.failureSummary}`),
+    ),
+  ).toEqual([])
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(`in the ${theme} theme`, () => {
+    test.use({ colorScheme: theme })
+
+    test('Explore, a posting and a company are readable @phone', async ({ page }) => {
+      await start(page)
+      await expect(page.locator('.row').first()).toBeAttached()
+      await page.waitForTimeout(1200)
+      await check(page)
+      await page.locator('.row h3 button').first().dispatchEvent('click')
+      await page.waitForTimeout(400)
+      await check(page)
+      await page.locator('.panel-company button').click()
+      await page.waitForTimeout(400)
+      await check(page)
+    })
+
+    test('every tracker view is readable @phone', async ({ page }) => {
+      await start(page, '/#tracker')
+      await check(page)
+      await page.getByRole('button', { name: 'Bring in a spreadsheet' }).click()
+      await page.getByRole('textbox', { name: 'Rows from your spreadsheet' }).fill(SAMPLE)
+      await page.getByRole('button', { name: 'Check these rows' }).click()
+      await expect(page.getByText('8 rows read.')).toBeVisible()
+      await check(page)
+      await page.getByRole('button', { name: /^Bring in 6/ }).click()
+      await page.waitForTimeout(400)
+      await check(page)
+      for (const tab of ['board', 'table', 'map', 'stats']) {
+        await page.goto(`/#tracker-${tab}`)
+        await page.waitForTimeout(tab === 'map' ? 1500 : 300)
+        await check(page)
+      }
+      await page.goto('/#tracker')
+      await page.getByRole('button', { name: 'Questionnaire from 10/12' }).click()
+      await page.waitForTimeout(400)
+      await check(page)
+    })
+  })
+}

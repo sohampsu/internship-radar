@@ -16,6 +16,9 @@ export interface RowState {
 
 interface Props {
   hit: Hit
+  /** Its place in the whole list, since only the rows on screen are drawn. */
+  position: number
+  total: number
   state: RowState
   selected: boolean
   onOpen: (id: string) => void
@@ -23,13 +26,17 @@ interface Props {
   onHover: (id: string | null) => void
 }
 
-export const Row = memo(function Row({ hit, state, selected, onOpen, onSave, onHover }: Props) {
+export const Row = memo(function Row(props: Props) {
+  const { hit, state, selected, onOpen, onSave, onHover } = props
   const { posting, miles, nearest } = hit
   const others = posting.places.length - 1
   const place = nearest ?? posting.places[0]
   return (
     <article
       className={`row${selected ? ' selected' : ''}${state.applied ? ' applied' : ''}`}
+      data-posting={posting.id}
+      aria-posinset={props.position}
+      aria-setsize={props.total}
       onPointerEnter={() => onHover(posting.id)}
       onPointerLeave={() => onHover(null)}
     >

@@ -85,7 +85,13 @@ export function Results(props: Props) {
   return (
     <div className="results">
       {inside.length === 0 && empty}
-      <div ref={list} className="rows" style={{ height: virtual.getTotalSize() }}>
+      <div
+        ref={list}
+        className="rows"
+        role="feed"
+        aria-label="Openings"
+        style={{ height: virtual.getTotalSize() }}
+      >
         {virtual.getVirtualItems().map((v) => {
           const item = items[v.index]
           if (!item) return null
@@ -99,6 +105,8 @@ export function Results(props: Props) {
               {item.kind === 'row' ? (
                 <Row
                   hit={item.hit}
+                  position={v.index + 1}
+                  total={items.length}
                   state={stateOf(item.hit)}
                   selected={item.hit.posting.id === selected}
                   onOpen={props.onOpen}

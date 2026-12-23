@@ -204,7 +204,7 @@ export function Explore({ data, role, company }: Props) {
               className="blank sort"
               align="right"
               label={SORTS[search.sort].name}
-              name="Sort"
+              name={`Sort: ${SORTS[search.sort].name}`}
             >
               {(close) => (
                 <div role="radiogroup" aria-label="Sort by">
@@ -365,7 +365,11 @@ function HiddenNote({ count }: { count: number }) {
   const { hidden } = useStore(personal)
   return (
     <div className="hidden-note">
-      <Popover className="link" label={`${plural(count, 'opening')} hidden`} name="Hidden openings">
+      <Popover
+        className="link"
+        label={`${plural(count, 'opening')} hidden`}
+        name={`${plural(count, 'opening')} hidden. Change`}
+      >
         <div className="hidden-list">
           <p className="note">
             {plural(hidden.postings.length, 'role')},{' '}
