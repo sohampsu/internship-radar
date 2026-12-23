@@ -20,6 +20,11 @@ export function startTheme(): void {
   apply()
   choice.subscribe(apply)
   dark?.addEventListener('change', apply)
+  // Whatever the page says wins, in case something around the app sets it.
+  new MutationObserver(() => {
+    const now = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+    theme.set(() => now)
+  }).observe(document.documentElement, { attributeFilter: ['data-theme'] })
 }
 
 export const switchTheme = () => choice.set(() => (theme.get() === 'dark' ? 'light' : 'dark'))

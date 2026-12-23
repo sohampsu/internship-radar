@@ -50,16 +50,6 @@
   outline-offset: -3px;
 }
 
-.start-mark {
-  width: 18px;
-  height: 18px;
-  background:
-    linear-gradient(var(--ink) 0 0) center / 18px 2.5px no-repeat,
-    linear-gradient(var(--ink) 0 0) center / 2.5px 18px no-repeat;
-  filter: drop-shadow(0 0 1.5px var(--paper)) drop-shadow(0 0 1.5px var(--paper));
-  pointer-events: none;
-}
-
 /* The one bold thing on the page: grab the ring and pull it to change the distance. */
 .ring-handle {
   z-index: 2;

@@ -561,8 +561,6 @@
     pointer-events: none;
     scroll-snap-type: y proximity;
     scrollbar-width: none;
-    /* Without this, Chrome skips painting part of the map behind the sheet. */
-    will-change: scroll-position;
   }
   .sheet-gap {
     display: block;
@@ -580,6 +578,8 @@
   }
   .sheet-body {
     position: relative;
+    /* Without a clip here, Chrome skips painting part of the map above the sheet. */
+    overflow: clip;
     min-height: 100%;
     border-radius: 16px 16px 0 0;
     background: var(--paper);

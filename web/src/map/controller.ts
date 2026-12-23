@@ -56,7 +56,6 @@ export class RadarMapController {
   private map: MapLibre
   private view: View
   private events: Events
-  private startMark: Marker
   private handle: Marker
   private handleText: HTMLElement
   private bearing = 90
@@ -94,10 +93,6 @@ export class RadarMapController {
     })
     this.map.touchZoomRotate.disableRotation()
     this.map.keyboard.disableRotation()
-
-    const cross = document.createElement('div')
-    cross.className = 'start-mark'
-    this.startMark = new Marker({ element: cross }).setLngLat(view.start).addTo(this.map)
 
     const { element, text } = this.buildHandle()
     this.handleText = text
@@ -137,10 +132,7 @@ export class RadarMapController {
       this.map.setStyle(baseStyle(next.theme, this.useTiles))
     }
     const moved = next.start.lat !== last.start.lat || next.start.lng !== last.start.lng
-    if (moved) {
-      this.bearing = 90
-      this.startMark.setLngLat(next.start)
-    }
+    if (moved) this.bearing = 90
     if (moved || next.miles !== last.miles) this.placeHandle()
     if (!this.ready) return
 
@@ -275,6 +267,23 @@ export class RadarMapController {
         'circle-stroke-width': 1,
       },
     })
+    // The starting point. It sits under the circles, so it never hides a number.
+    map.addSource('start', { type: 'geojson', data: empty })
+    map.addLayer({
+      id: 'start',
+      type: 'symbol',
+      source: 'start',
+      layout: {
+        'text-field': '+',
+        'text-font': SEMIBOLD,
+        'text-size': 34,
+        // A plus sign sits a little below the middle of its line.
+        'text-offset': [0, -0.14],
+        'text-allow-overlap': true,
+        'text-padding': 0,
+      },
+      paint: { 'text-color': c.ink, 'text-halo-color': c.halo, 'text-halo-width': 2 },
+    })
     const radius = [
       'case',
       ['has', 'point_count'],
@@ -387,6 +396,15 @@ export class RadarMapController {
 
   private drawRange(): void {
     const { start, miles, box } = this.view
+    this.source('start')?.setData(
+      collection([
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [start.lng, start.lat] },
+          properties: {},
+        },
+      ]),
+    )
     const shown = miles === null || box ? null : Math.min(miles, this.drawn)
     this.source('range')?.setData(shown ? rangeFeature(start, shown) : collection([]))
     this.source('guides')?.setData(box ? collection([]) : guideFeatures(start, miles))
