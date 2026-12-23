@@ -1,0 +1,87 @@
+/** Shapes of the files that `python -m pipeline build` writes. Missing fields mean "not stated". */
+
+export type Role = 'software' | 'ai_data' | 'hardware' | 'product' | 'quant' | 'other'
+export type WorkMode = 'onsite' | 'hybrid' | 'remote'
+export type Precision = 'address' | 'city' | 'region' | 'country' | 'remote'
+export type Degree = "Associate's" | "Bachelor's" | "Master's" | 'MBA' | 'PhD'
+export type SizeGroup = 'startup' | 'small' | 'mid' | 'large' | 'unknown'
+
+export interface PostingFile {
+  id: string
+  title: string
+  company: string
+  places: string[]
+  roles: Role[]
+  degrees?: Degree[]
+  /** Seconds since 1970. */
+  posted: number
+  links: string[]
+  mode?: WorkMode
+  pay?: string
+}
+
+export interface CompanyFile {
+  id: string
+  name: string
+  size_range?: string
+  employees?: number
+  employees_as_of?: string
+  hq?: string
+  industry?: string
+  founded?: number
+  website?: string
+  size_source?: string
+  size_source_url?: string
+}
+
+export interface PlaceFile {
+  id: string
+  label: string
+  city?: string
+  region?: string
+  country?: string
+  lat?: number
+  lng?: number
+  precision: Precision
+}
+
+export interface StatusFile {
+  built_at: number
+  postings: number
+  companies: number
+  companies_with_size: number
+  newest_posting: number
+  us_locations: number
+  us_locations_placed: number
+  sources: Record<string, { ok: boolean; rows: number; read_at: number }>
+}
+
+export type Company = CompanyFile & { size: SizeGroup }
+export type Place = PlaceFile
+export type PinnedPlace = PlaceFile & { lat: number; lng: number }
+
+/** A posting with its company and places looked up. */
+export interface Posting {
+  id: string
+  title: string
+  company: Company
+  places: Place[]
+  roles: Role[]
+  degrees: Degree[]
+  posted: number
+  links: string[]
+  keys: string[]
+  mode?: WorkMode
+  pay?: string
+  /** Lowercase title and company, for text search. */
+  text: string
+}
+
+export interface RadarData {
+  postings: Posting[]
+  byId: Map<string, Posting>
+  byKey: Map<string, Posting>
+  companies: Map<string, Company>
+  places: Map<string, Place>
+  status: StatusFile
+}

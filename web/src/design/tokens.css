@@ -1,0 +1,70 @@
+/* One typeface. The named copies let the map draw its labels in it at a fixed weight. */
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Radar Medium';
+  src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: 'Radar Semibold';
+  src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 100 900;
+}
+
+/*
+  Color has three jobs and no others:
+    cobalt  open to you
+    amber   saved, or due soon
+    gray    applied or closed
+  A word or a shape always says the same thing.
+*/
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --wash: #f1f4f6;
+  --ink: #13212e;
+  --soft: #51606d;
+  --rule: #dde3e7;
+  --rule-strong: #b6c0c8;
+  --cobalt: #2250d4;
+  --cobalt-fill: #2250d4;
+  --cobalt-press: #1a3fae;
+  --cobalt-wash: #e8eefd;
+  --amber: #f0a81c;
+  --amber-ink: #8a5300;
+  --amber-wash: #fdf0d5;
+  --gone: #616e7a;
+  --late: #b3261e;
+  --float: 0 1px 2px rgb(19 33 46 / 0.08), 0 8px 24px rgb(19 33 46 / 0.12);
+
+  --row-pad: 16px;
+  --bar: 60px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #161e26;
+  --wash: #212b35;
+  --ink: #e9eef2;
+  --soft: #a9b6c1;
+  --rule: #2c3843;
+  --rule-strong: #4a5865;
+  --cobalt: #8fb0ff;
+  --cobalt-fill: #3b66e6;
+  --cobalt-press: #2f56c9;
+  --cobalt-wash: #1e2c4d;
+  --amber: #f3b84a;
+  --amber-ink: #f5c366;
+  --amber-wash: #3a2d12;
+  --gone: #93a0ab;
+  --late: #ff9d94;
+  --float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
+}

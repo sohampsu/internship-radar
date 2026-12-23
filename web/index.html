@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Internship Radar</title>
+    <meta
+      name="description"
+      content="Tech internships around a place you choose, with the distance and company size on every one."
+    />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script>
+      // Set the theme before anything is drawn, so a dark page never flashes white.
+      try {
+        var t = JSON.parse(localStorage.getItem('internship-radar-theme') || 'null')
+        var dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Internship Radar needs JavaScript to draw the map and the list.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

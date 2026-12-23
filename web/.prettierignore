@@ -1,0 +1,6 @@
+dist
+public/data
+public/map
+package-lock.json
+test-results
+playwright-report
