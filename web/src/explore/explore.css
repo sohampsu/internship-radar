@@ -1,0 +1,641 @@
+.explore {
+  display: grid;
+  grid-template-columns: minmax(390px, 452px) minmax(0, 1fr);
+  height: 100%;
+}
+.explore.no-map {
+  grid-template-columns: minmax(0, 860px);
+  justify-content: center;
+}
+.map-area {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 0;
+}
+.map-wait {
+  height: 100%;
+  background: var(--wash);
+}
+.sheet {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--rule);
+  scrollbar-gutter: stable;
+}
+.sheet-gap {
+  display: none;
+}
+
+/* The question the whole page answers, written as a sentence you can edit. */
+.search {
+  padding: 20px var(--row-pad) 14px 20px;
+}
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
+}
+.sentence .link {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.blank {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+}
+.sentence .blank,
+.place input {
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 2px solid var(--cobalt);
+  border-radius: 0;
+  background: none;
+  color: var(--cobalt);
+  font-weight: 650;
+  letter-spacing: inherit;
+}
+.sentence .blank:hover,
+.place input:hover {
+  background: var(--cobalt-wash);
+}
+.place {
+  position: relative;
+}
+.place input {
+  min-width: 8ch;
+  max-width: 100%;
+  min-height: 34px;
+  field-sizing: content;
+}
+.place input:focus {
+  outline: none;
+  background: var(--cobalt-wash);
+}
+.place input::placeholder {
+  color: var(--soft);
+  font-weight: 500;
+}
+.place-list {
+  right: auto;
+  width: 270px;
+  font-size: 15px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.place-list li {
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.place-list li.at {
+  background: var(--cobalt-wash);
+  color: var(--cobalt);
+}
+.place-list li.note {
+  cursor: default;
+}
+.distance {
+  width: 296px;
+  padding: 6px 8px;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.distance input {
+  width: 100%;
+  margin: 8px 0 12px;
+  accent-color: var(--cobalt-fill);
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hint {
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+}
+.filters .clear {
+  margin-left: 4px;
+  font-size: 14px;
+}
+.option .with-bars {
+  color: inherit;
+}
+
+.list-head {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 10px var(--row-pad) 12px 20px;
+  border-block: 1px solid var(--rule);
+  background: var(--paper);
+}
+.list-head .blank {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 550;
+}
+.list-head .blank:hover {
+  color: var(--ink);
+}
+.text-search {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--soft);
+}
+.text-search:focus-within {
+  outline: 2px solid var(--cobalt);
+}
+.text-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+}
+.saved-searches {
+  display: grid;
+  gap: 4px;
+  width: 300px;
+}
+.saved-searches .note {
+  padding: 4px 8px 8px;
+}
+.saved {
+  display: flex;
+  align-items: center;
+}
+.saved .option {
+  flex: 1;
+  line-height: 1.35;
+}
+.saved .count {
+  flex: none;
+  margin-left: auto;
+}
+
+.rows {
+  position: relative;
+}
+.rows > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+/* A row reads like a road sign: the distance, then where it takes you. */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  gap: 0 16px;
+  padding: 14px 8px 15px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.row:hover {
+  background: var(--wash);
+}
+.row.selected {
+  background: var(--cobalt-wash);
+}
+.miles {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.miles b {
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+.miles .no-miles {
+  padding-top: 3px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.what {
+  display: grid;
+  gap: 2px;
+}
+.what h3 {
+  font-size: 16px;
+  font-weight: 640;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.what h3 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+}
+/* The whole row opens the posting, while the title stays a real button. */
+.what h3 button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500;
+}
+.who .size-bars {
+  height: 13px;
+  width: 18px;
+  color: var(--soft);
+}
+.where {
+  color: var(--soft);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 13px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 650;
+}
+.tag.new {
+  color: var(--cobalt);
+}
+.row.applied .what h3,
+.row.applied .miles b {
+  color: var(--gone);
+}
+.save {
+  z-index: 1;
+}
+.save.on {
+  color: var(--amber);
+}
+
+.group button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 18px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--wash);
+  text-align: left;
+}
+.group.open button {
+  border-bottom: 0;
+}
+.group.open svg {
+  rotate: 180deg;
+}
+.group p {
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--wash);
+  color: var(--soft);
+  font-size: 14px;
+}
+.empty {
+  padding: 36px 20px 40px;
+  font-size: 17px;
+}
+.empty .btn {
+  margin-top: 14px;
+}
+.hidden-note {
+  padding: 18px 20px 26px;
+}
+.hidden-note .pop {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.hidden-list {
+  display: grid;
+  gap: 10px;
+  width: 250px;
+  padding: 6px;
+}
+
+/* Details cover the list, and the map stays in view beside them. */
+.panel {
+  grid-column: 1;
+  grid-row: 1;
+  z-index: 10;
+  overflow-y: auto;
+  padding: 10px 24px 40px 20px;
+  border-right: 1px solid var(--rule);
+  background: var(--paper);
+  animation: slide 0.2s ease-out;
+}
+.panel:focus {
+  outline: none;
+}
+@keyframes slide {
+  from {
+    opacity: 0.4;
+    transform: translateX(-18px);
+  }
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  margin: 0 0 10px -5px;
+  padding: 0 8px 0 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--soft);
+  font-weight: 550;
+}
+.back:hover {
+  color: var(--ink);
+}
+.panel h2 {
+  font-size: 25px;
+  letter-spacing: -0.015em;
+}
+.panel-company {
+  margin-top: 5px;
+  font-size: 17px;
+}
+.panel-miles {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 18px;
+  color: var(--soft);
+  line-height: 1.35;
+}
+.panel-miles b {
+  color: var(--ink);
+  font-size: 58px;
+  font-weight: 640;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+}
+.panel-size {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 16px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--wash);
+  text-align: left;
+}
+.notice svg:last-child {
+  margin-left: auto;
+  rotate: -90deg;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions + .note {
+  margin-top: 10px;
+}
+.actions.quiet {
+  margin-top: 22px;
+}
+.openings {
+  margin-top: 22px;
+}
+.openings h3,
+.panel-list-title {
+  font-size: 16px;
+}
+.openings ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+.facts {
+  margin-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.facts dt {
+  color: var(--soft);
+}
+.facts dd {
+  overflow-wrap: anywhere;
+}
+.facts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.facts li small {
+  flex: none;
+  color: var(--soft);
+  font-size: 14px;
+}
+.facts .note {
+  margin-top: 5px;
+}
+.panel-list-title {
+  margin-top: 28px;
+}
+.company-roles {
+  margin-top: 6px;
+}
+.company-roles button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  text-align: left;
+}
+.company-roles button:hover b {
+  color: var(--cobalt);
+}
+.company-roles b {
+  font-weight: 600;
+}
+.company-roles span {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+/*
+  On a phone the map fills the screen and the list is a sheet over its lower edge. The sheet is
+  an ordinary scrolling page with see-through space above it, so pulling it up is just scrolling.
+*/
+@media (max-width: 859px) {
+  .explore,
+  .explore.no-map {
+    display: block;
+  }
+  .map-area {
+    position: absolute;
+    inset: 0;
+  }
+  .sheet {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    pointer-events: none;
+    scroll-snap-type: y proximity;
+    scrollbar-width: none;
+    /* Without this, Chrome skips painting part of the map behind the sheet. */
+    will-change: scroll-position;
+  }
+  .sheet-gap {
+    display: block;
+    position: relative;
+    height: calc(100% - 184px);
+    scroll-snap-align: start;
+  }
+  .sheet-gap i {
+    position: absolute;
+    top: 42%;
+    scroll-snap-align: start;
+  }
+  .no-map .sheet-gap {
+    display: none;
+  }
+  .sheet-body {
+    position: relative;
+    min-height: 100%;
+    border-radius: 16px 16px 0 0;
+    background: var(--paper);
+    box-shadow: 0 -2px 20px rgb(19 33 46 / 0.16);
+    pointer-events: auto;
+    scroll-snap-align: start;
+  }
+  .sheet-body::before {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: var(--rule-strong);
+    content: '';
+  }
+  .search {
+    padding: 24px 16px 14px;
+  }
+  .sentence {
+    font-size: 21px;
+  }
+  .filters {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filters > * {
+    flex: none;
+  }
+  .list-head {
+    padding-inline: 16px;
+  }
+  .row {
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    gap: 0 14px;
+    padding-left: 10px;
+  }
+  .panel {
+    position: absolute;
+    inset: auto 0 0;
+    height: 72%;
+    padding: 12px 18px 40px;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -2px 20px rgb(19 33 46 / 0.16);
+    animation-name: lift;
+  }
+  /* The map shows above an open posting. The list keeps its place underneath. */
+  .explore:has(.panel) .sheet {
+    visibility: hidden;
+  }
+  .panel .actions:not(.quiet) .btn {
+    flex: 1;
+  }
+  .panel .actions:not(.quiet) .btn.main {
+    flex-basis: 100%;
+  }
+  @keyframes lift {
+    from {
+      transform: translateY(60px);
+    }
+  }
+  .map-key {
+    display: none;
+  }
+}
