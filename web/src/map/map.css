@@ -175,7 +175,7 @@
 .maplibregl-map .maplibregl-ctrl-attrib {
   background: color-mix(in srgb, var(--paper) 82%, transparent) !important;
   color: var(--soft);
-  font-size: 12px;
+  font-size: 13px;
 }
 .maplibregl-ctrl-attrib a {
   color: var(--soft) !important;
