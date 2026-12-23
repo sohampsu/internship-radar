@@ -22,6 +22,8 @@ OUT = ROOT / "web" / "public" / "data"
 SIZES = ROOT / "reference" / "company_sizes.csv"
 RECENT_SIZES = ROOT / ".cache" / "company_sizes_recent.csv"
 PINS = ROOT / "reference" / "company_pins.csv"
+TRIED = ROOT / ".cache" / "companies_tried.json"
+TRY_AGAIN_AFTER = 30 * 86_400
 
 
 def _previous_count(path: Path | None) -> int | None:
@@ -62,7 +64,7 @@ def read_boards(
 
 def run_build(args: argparse.Namespace) -> int:
     started = time.time()
-    raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download()
+    raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download(args.version)
     rows, other_seasons = simplify.parse(raw)
     sources = {"simplify": {"ok": True, "rows": len(rows), "read_at": int(started)}}
 
@@ -126,14 +128,25 @@ def run_sizes(args: argparse.Namespace) -> int:
     if args.pinned:
         links = {name: links[name] for name in pins}
     elif args.new_only:
-        known = _names_in(SIZES) | by_id.keys()
+        # Most companies have no record, so one that wasn't found isn't looked for every day.
+        tried = json.loads(TRIED.read_text(encoding="utf-8")) if TRIED.exists() else {}
+        tried = {name: at for name, at in tried.items() if at > time.time() - TRY_AGAIN_AFTER}
+        known = _names_in(SIZES) | by_id.keys() | tried.keys()
         links = {name: found for name, found in links.items() if company_id(name) not in known}
 
     rows, review, candidates = wikidata.look_up(links, Gazetteer().nearest_us_city, pins=pins)
     if args.new_only:
         # Nobody has read these yet, so only the strongest evidence counts.
         rows = [row for row in rows if row["matched_by"] == "website"]
-        _write_rows(RECENT_SIZES, rows)
+        fresh = {company_id(row["company"]): row for row in rows}
+        if RECENT_SIZES.exists():
+            with RECENT_SIZES.open(encoding="utf-8", newline="") as f:
+                fresh = {company_id(row["company"]): row for row in csv.DictReader(f)} | fresh
+        if fresh:
+            _write_rows(RECENT_SIZES, list(fresh.values()))
+        TRIED.parent.mkdir(parents=True, exist_ok=True)
+        tried |= {company_id(name): int(time.time()) for name in links}
+        TRIED.write_text(json.dumps(tried, indent=0), encoding="utf-8")
     elif args.pinned:
         done = {company_id(name) for name in pins}
         with SIZES.open(encoding="utf-8", newline="") as f:

@@ -1,0 +1,109 @@
+name: Daily update
+
+# Rebuilds the data each morning, then the site. If any step fails, nothing is published, so the
+# last good version stays up and shows the date it was built.
+on:
+  schedule:
+    - cron: "17 10 * * *"
+  push:
+    branches: [main]
+    paths: ["web/**", "pipeline/**", "reference/**", ".github/workflows/daily.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Branch or commit of the main list. A wrong one tests what happens on failure.
+        default: dev
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      pages: ${{ steps.pages.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Bring back yesterday's count and company lookups
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache
+          key: radar-${{ github.run_id }}
+          restore-keys: radar-
+      - run: pip install -e .
+
+      - name: Look up companies that are new to the list
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python -m pipeline sizes --new-only
+
+      - name: Build and check the data
+        run: >
+          python -m pipeline build --boards
+          --version "${{ inputs.version || 'dev' }}"
+          --previous .cache/status.json
+
+      - name: Keep the count for tomorrow
+        run: cp web/public/data/status.json .cache/status.json
+      - uses: actions/cache/save@v6
+        with:
+          path: .cache
+          key: radar-${{ github.run_id }}
+
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+
+      - name: Keep the build log
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log
+          path: build
+          retention-days: 14
+
+      - name: See whether GitHub Pages is on
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || true)
+          if [ "$kind" = "workflow" ]; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Built but not published. Turn on GitHub Pages with GitHub Actions as its source to publish."
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outputs.ready == 'yes'
+        with:
+          path: web/dist
+
+  publish:
+    needs: build
+    if: needs.build.outputs.pages == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
