@@ -1,6 +1,9 @@
+import httpx
 import pytest
 
+from pipeline.sources import wikidata
 from pipeline.sources.wikidata import (
+    Client,
     Facts,
     choose,
     domain,
@@ -214,3 +217,19 @@ def test_look_up_end_to_end():
     assert (second["employees"], second["source"]) == (75, "Wikipedia")
     assert [r["company"] for r in review] == ["Unknown LLC"]
     assert candidates["Second"][0]["qid"] == "Q2"
+
+
+def test_the_client_waits_and_tries_again_when_the_service_is_busy(monkeypatch):
+    waits = []
+    monkeypatch.setattr(wikidata.time, "sleep", waits.append)
+    busy = {"error": {"code": "cirrussearch-too-busy-error", "info": "Search is too busy"}}
+    answers = iter(
+        [
+            httpx.Response(429, headers={"Retry-After": "7"}),
+            httpx.Response(200, json=busy),
+            httpx.Response(200, json={"search": [{"id": "Q1"}]}),
+        ]
+    )
+    http = httpx.Client(transport=httpx.MockTransport(lambda request: next(answers)))
+    assert Client(http, pause=0).search("Example") == ["Q1"]
+    assert waits[:2] == [7, 4]

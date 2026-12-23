@@ -10,6 +10,8 @@ from pathlib import Path
 from pipeline.models import Company, Dropped, Place, Posting
 from pipeline.place import Gazetteer, fold
 
+CITY_LABEL_MIN = 9_000
+
 
 def _write(path: Path, data) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -68,8 +70,9 @@ def write_search(out: Path, gazetteer: Gazetteer) -> int:
 
     The app only loads the file for what is being typed, so nobody downloads 36,000 towns.
     """
+    towns = gazetteer.us_places()
     places: dict[str, list[str]] = defaultdict(list)
-    for name, state, lat, lng, _ in gazetteer.us_places():
+    for name, state, lat, lng, _ in towns:
         places[fold(name)[:1]].append(f"{name}|{state}|{lat:.3f}|{lng:.3f}")
     for letter, lines in places.items():
         path = out / "places" / f"{letter}.txt"
@@ -82,7 +85,16 @@ def write_search(out: Path, gazetteer: Gazetteer) -> int:
         path = out / "zips" / f"{digit}.txt"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("\n".join(sorted(lines)), encoding="utf-8")
-    return sum(len(v) for v in places.values())
+    # Town names for the built-in map, used when the map service can't be reached.
+    _write(
+        out / "cities.json",
+        [
+            [n, s, round(a, 3), round(g, 3), people]
+            for n, s, a, g, people in towns
+            if people >= CITY_LABEL_MIN
+        ],
+    )
+    return len(towns)
 
 
 def write_report(folder: Path, dropped: list[Dropped], unplaced: list[str]) -> None:

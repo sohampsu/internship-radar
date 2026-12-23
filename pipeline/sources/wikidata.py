@@ -40,7 +40,7 @@ NOT_EMPLOYERS = {
     "Q7889", "Q571", "Q4167836", "Q13442814", "Q13406463",
 }  # fmt: skip
 # Tried only when the plain name finds nothing: "KLA" is listed as "KLA Corporation".
-ENDINGS = (" Inc", " Corporation", " Group", " Technologies", " Industries", " Holdings", " Labs")
+ENDINGS = (" Inc", " Corporation", " Group", " Technologies")
 
 THIS_YEAR = date.today().year
 FRESH_YEARS = 4
@@ -320,26 +320,37 @@ def infobox_employees(wikitext: str) -> tuple[int, str | None] | None:
     return None
 
 
+class Busy(RuntimeError):
+    """The service kept asking us to come back later."""
+
+
 class Client:
     """A polite client: one request at a time, a clear name, and it waits when asked to."""
 
-    def __init__(self, http: httpx.Client | None = None, pause: float = 0.1):
+    def __init__(self, http: httpx.Client | None = None, pause: float = 0.2):
         self.http = http or httpx.Client(headers={"User-Agent": AGENT}, timeout=30)
         self.pause = pause
 
     def get(self, url: str, **params) -> dict:
+        reason = ""
         for attempt in range(7):
             response = self.http.get(url, params={"format": "json", **params})
-            if response.status_code not in (429, 500, 502, 503, 504):
+            data = {}
+            if response.status_code in (429, 500, 502, 503, 504):
+                reason = f"status {response.status_code}"
+            else:
                 response.raise_for_status()
                 data = response.json()
-                if "error" in data:
-                    raise RuntimeError(f"{urlsplit(url).netloc}: {data['error'].get('info')}")
-                time.sleep(self.pause)
-                return data
+                reason = data.get("error", {}).get("info", "")
+                code = data.get("error", {}).get("code", "")
+                if not code:
+                    time.sleep(self.pause)
+                    return data
+                if not re.search(r"busy|maxlag|ratelimit|readonly", code):
+                    raise RuntimeError(f"{urlsplit(url).netloc}: {reason}")
             wait = response.headers.get("Retry-After", "")
-            time.sleep(min(90, float(wait) if wait.isdigit() else 2 ** (attempt + 1)))
-        raise RuntimeError(f"{urlsplit(url).netloc} kept answering {response.status_code}")
+            time.sleep(min(60, float(wait) if wait.isdigit() else 2 ** (attempt + 1)))
+        raise Busy(f"{urlsplit(url).netloc}: {reason}")
 
     def search(self, name: str) -> list[str]:
         data = self.get(WIKIDATA, action="wbsearchentities", search=name, language="en",
@@ -425,7 +436,10 @@ def look_up(
         found: dict[str, list[str]] = {}
         for count, name in enumerate(names, 1):
             short = re.sub(r"\s*\(.*?\)|,?\s+Inc\.?$", "", name).strip()
-            found[name] = [qid for ending in endings for qid in client.search(short + ending)]
+            try:
+                found[name] = [qid for ending in endings for qid in client.search(short + ending)]
+            except Busy as error:
+                log(f"skipped {name}: {error}")
             if count % 100 == 0:
                 log(f"searched {count} companies")
         wanted = {qid for ids in found.values() for qid in ids} - seen.keys()
