@@ -45,25 +45,85 @@ export async function start(page: Page, path = '/'): Promise<void> {
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 }
 
+/**
+ * Wait until nothing is moving. This counts screen updates instead of milliseconds, because a busy
+ * test machine can take half a second over one.
+ */
+export async function atRest(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const places = () =>
+      [...document.querySelectorAll('.panel, .sheet, .sheet-body, .map-canvas [role]')]
+        .map((part) => {
+          const { x, y, width, height } = part.getBoundingClientRect()
+          return [x, y, width, height].map(Math.round).join(' ')
+        })
+        .join()
+    const moving = () =>
+      document
+        .getAnimations()
+        .some(
+          (a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity,
+        )
+    let last = ''
+    for (let still = 0; still < 6;) {
+      await new Promise(requestAnimationFrame)
+      const now = places()
+      still = now === last && !moving() ? still + 1 : 0
+      last = now
+    }
+  })
+}
+
 /** The tab that says how many openings match. */
 export const openCount = (page: Page) => page.locator('.list-head .tabs a').first()
 
-/** Every row in the list, by scrolling through it, since only the visible ones are drawn. */
-export async function allRows(page: Page): Promise<string[]> {
-  const seen = new Set<string>()
+/**
+ * What every row in the list stands for, in order. Only the visible ones are drawn, so this scrolls
+ * through the list and waits for the rows to reach both edges of the screen before reading them.
+ */
+export async function allRows(page: Page, attribute = 'data-posting'): Promise<string[]> {
+  const seen = new Map<number, string | null>()
   const sheet = page.locator('.sheet')
+  const drawn = page.locator('.rows > [role=listitem]')
+  const total = async () => Number(await drawn.first().getAttribute('aria-setsize'))
   await expect(page.locator('.row').first()).toBeVisible()
   for (;;) {
-    for (const row of await page
-      .locator('.row')
-      .evaluateAll((rows) => rows.map((r) => r.getAttribute('data-posting')!)))
-      seen.add(row)
+    await expect
+      .poll(() => sheet.evaluate(isFilled), 'rows are drawn where it was scrolled')
+      .toBe(true)
+    for (const [position, id] of await drawn.evaluateAll(
+      (items, attribute) =>
+        items.map((item) => {
+          const row = item.querySelector(`[${attribute}]`)
+          return [Number(item.getAttribute('aria-posinset')), row?.getAttribute(attribute) ?? null]
+        }) as [number, string | null][],
+      attribute,
+    ))
+      seen.set(position, id)
     const done = await sheet.evaluate((el) => {
       const before = el.scrollTop
-      el.scrollTop += el.clientHeight * 0.7
+      el.scrollTop += el.clientHeight * 0.6
       return el.scrollTop === before
     })
-    if (done) return [...seen]
-    await page.waitForTimeout(80)
+    if (done) break
   }
+  expect(seen.size, 'every place in the list was reached').toBe(await total())
+  const inOrder = [...seen].toSorted(([a], [b]) => a - b)
+  return inOrder.flatMap(([, id]) => id ?? [])
+}
+
+/** Whether the rows drawn cover the part of the list that is on screen. */
+function isFilled(sheet: Element): boolean {
+  const items = [...sheet.querySelectorAll('.rows > [role=listitem]')].toSorted(
+    (a, b) => Number(a.getAttribute('aria-posinset')) - Number(b.getAttribute('aria-posinset')),
+  )
+  const [first, last] = [items.at(0), items.at(-1)]
+  if (!first || !last) return false
+  const screen = sheet.getBoundingClientRect()
+  const startsAbove = first.getBoundingClientRect().top <= screen.top
+  const endsBelow = last.getBoundingClientRect().bottom >= screen.bottom
+  return (
+    (startsAbove || first.getAttribute('aria-posinset') === '1') &&
+    (endsBelow || last.getAttribute('aria-posinset') === last.getAttribute('aria-setsize'))
+  )
 }

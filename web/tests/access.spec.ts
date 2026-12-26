@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { start } from './helpers'
+import { atRest, start } from './helpers'
 
 const SAMPLE = readFileSync('tests/fixtures/sample-applications.csv', 'utf8')
 
 /** Check a screen against WCAG 2.2 AA, contrast included. */
 async function check(page: Page): Promise<void> {
+  await atRest(page)
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()

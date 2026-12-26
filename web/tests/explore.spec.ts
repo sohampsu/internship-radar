@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { allRows, companies, nearest, openCount, openToBachelors, postings, start } from './helpers'
+import {
+  allRows,
+  atRest,
+  companies,
+  nearest,
+  openCount,
+  openToBachelors,
+  postings,
+  start,
+} from './helpers'
 
 const near = (range: number) =>
   postings.filter((p) => openToBachelors(p) && nearest(p) <= range).map((p) => p.id)
@@ -94,7 +103,8 @@ test('the ring can be resized from the keyboard', async ({ page }) => {
 test('dragging the ring changes the distance', async ({ page }) => {
   await start(page)
   const ring = page.getByRole('slider', { name: 'Distance from your starting point' })
-  await page.waitForTimeout(1200) // the opening sweep
+  await expect(ring).toBeVisible()
+  await atRest(page)
   const box = (await ring.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
@@ -271,12 +281,12 @@ test('visiting the tracker changes nothing here, though it brings its own styles
   await expect(page.getByRole('link', { name: /^\d+ not open yet/ })).toBeVisible()
   await page.locator('.row h3 button').first().click()
   await expect(page.getByRole('link', { name: 'View posting' })).toBeVisible()
-  await page.waitForTimeout(400)
+  await atRest(page)
   const before = await layout()
   await page.getByRole('link', { name: 'Tracker' }).click()
   await expect(page.getByRole('button', { name: 'Bring in a spreadsheet' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('link', { name: 'View posting' })).toBeVisible()
-  await page.waitForTimeout(400)
+  await atRest(page)
   expect(await layout()).toEqual(before)
 })

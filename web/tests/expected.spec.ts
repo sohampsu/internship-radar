@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { ExpectedFile } from '../src/data/types'
-import { companies, HOME, miles, openCount, places, postings, start } from './helpers'
+import {
+  allRows,
+  atRest,
+  companies,
+  HOME,
+  miles,
+  openCount,
+  places,
+  postings,
+  start,
+} from './helpers'
 
 const file = JSON.parse(readFileSync('public/data/expected.json', 'utf8')) as ExpectedFile
 const towns = new Map(file.places.map((p) => [p.id, { lat: p.lat!, lng: p.lng!, label: p.label }]))
@@ -18,27 +28,6 @@ test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-26T12:00
 const ahead = [...firstDays].filter(([, day]) => day > '2025-12-26')
 const tab = (page: Page) => page.getByRole('link', { name: `${firstDays.size} not open yet` })
 
-/** Every employer in the list, by scrolling through it. */
-async function listed(page: Page): Promise<string[]> {
-  const seen = new Set<string>()
-  const sheet = page.locator('.sheet')
-  await expect(page.locator('.row').first()).toBeVisible()
-  for (;;) {
-    const rows = page.locator('.row')
-    for (const id of await rows.evaluateAll((all) =>
-      all.map((r) => r.getAttribute('data-employer')),
-    ))
-      seen.add(id!)
-    const done = await sheet.evaluate((el) => {
-      const before = el.scrollTop
-      el.scrollTop += el.clientHeight * 0.6
-      return el.scrollTop === before
-    })
-    if (done) return [...seen]
-    await page.waitForTimeout(80)
-  }
-}
-
 test('employers from last season are listed by the date they opened, wherever none has', async ({
   page,
 }) => {
@@ -46,7 +35,7 @@ test('employers from last season are listed by the date they opened, wherever no
   await tab(page).click()
   await expect(page).toHaveURL(/#expected$/)
   await page.getByRole('button', { name: /Open by now last season/ }).click()
-  const shown = await listed(page)
+  const shown = await allRows(page, 'data-employer')
   expect(shown.toSorted()).toEqual([...firstDays.keys()].toSorted())
   const days = shown.map((id) => firstDays.get(id)!)
   expect(days).toEqual(days.toSorted())
@@ -160,12 +149,16 @@ test('without last season’s file, the list isn’t offered and a link to it ca
 test('choosing a town narrows only the list that is showing', async ({ page }) => {
   await start(page, '/#expected')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
-  await page.waitForTimeout(2500)
+  await atRest(page)
   const canvas = (await page.locator('.map-canvas').boundingBox())!
-  // Philadelphia, by its place between the ring's center and its edge.
   const inside = openCount(page)
   const before = await inside.textContent()
-  await page.mouse.click(canvas.x + 706, canvas.y + 379)
+  // Philadelphia, by its place between the ring's center and its edge. The ring draws outward
+  // first, and a click does nothing until it has reached the town.
+  await expect(async () => {
+    await page.mouse.click(canvas.x + 706, canvas.y + 379)
+    await expect(page.locator('.town-shown')).toBeVisible({ timeout: 1000 })
+  }).toPass()
   await expect(page.locator('.town-shown')).toContainText('In Philadelphia, PA.')
   await expect(inside).toHaveText(before!)
   await page.getByRole('button', { name: `Show all ${firstDays.size}` }).click()
