@@ -21,10 +21,12 @@ def test_each_company_is_listed_once():
         assert len(ids) == len(set(ids)), name
 
 
-def test_pins_are_record_numbers_with_a_reason_when_there_is_none():
+def test_pins_are_a_record_number_a_fuller_name_or_none_with_a_reason():
     for row in rows("company_pins.csv"):
-        assert re.fullmatch(r"Q\d+|none", row["wikidata"]), row
-        assert row["wikidata"] != "none" or row["note"], row
+        pin = row["wikidata"]
+        assert pin == pin.strip() and pin != row["company"], row
+        assert re.fullmatch(r"Q\d+", pin) or not re.match(r"q ?\d", pin, re.I), row
+        assert re.fullmatch(r"Q\d+", pin) or row["note"], row
 
 
 def test_fixes_say_why_and_use_known_ranges():

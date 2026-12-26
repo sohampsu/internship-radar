@@ -42,6 +42,7 @@ NOT_EMPLOYERS = {
 }  # fmt: skip
 # Tried only when the plain name finds nothing: "KLA" is listed as "KLA Corporation".
 ENDINGS = (" Inc", " Corporation", " Group", " Technologies")
+RECORD_OR_NONE = re.compile(r"Q\d+|none")
 
 THIS_YEAR = date.today().year
 FRESH_YEARS = 4
@@ -475,19 +476,22 @@ def look_up(
     """Return rows for reference/company_sizes.csv, near misses to review, and every candidate.
 
     `locate` turns a city name and its coordinates into "City, ST" when it is in the US.
-    `pins` holds companies whose record a person has chosen, or "none" where all were wrong.
+    `pins` holds what a person has decided about a company: its record, "none" where every record
+    was wrong, or a fuller name to search for.
     `us_city_in` finds "City, ST" in the infobox's wording. That wins over Wikidata, which often
     still has the old address after a company moves.
     """
     client = client or Client()
     pins = {name: pin for name, pin in (pins or {}).items() if name in links_by_company}
+    fuller = {name: pin for name, pin in pins.items() if not RECORD_OR_NONE.fullmatch(pin)}
+    pins = {name: pin for name, pin in pins.items() if name not in fuller}
     seen: dict[str, Facts] = {}
     candidates: dict[str, list[Facts]] = {name: [] for name in links_by_company}
 
     def search(names: Iterable[str], endings: tuple[str, ...]) -> None:
         found: dict[str, list[str]] = {}
         for count, name in enumerate(names, 1):
-            short = re.sub(r"\s*\(.*?\)|,?\s+Inc\.?$", "", name).strip()
+            short = fuller.get(name) or re.sub(r"\s*\(.*?\)|,?\s+Inc\.?$", "", name).strip()
             try:
                 found[name] = [qid for ending in endings for qid in client.search(short + ending)]
             except Busy as error:
@@ -516,7 +520,7 @@ def look_up(
         if name in pins:
             chosen = pinned.get(pins[name])
             return chosen, "chosen by hand" if chosen else "checked by hand, no good record"
-        return choose(name, *handles(links_by_company[name]), candidates[name])
+        return choose(fuller.get(name, name), *handles(links_by_company[name]), candidates[name])
 
     unpinned = sorted(links_by_company.keys() - pins.keys())
     search(unpinned, ("",))

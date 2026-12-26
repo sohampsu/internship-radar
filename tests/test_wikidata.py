@@ -287,6 +287,19 @@ def test_a_record_chosen_by_hand_is_used_as_it_is():
     ]
 
 
+def test_a_fuller_name_given_by_hand_is_searched_for_instead():
+    links = {"SC": [], "Unknown LLC": []}
+    pins = {"SC": "Second Corporation", "Unknown LLC": "Unknown Inc."}
+    client = FakeClient()
+    asked, find = [], client.search
+    client.search = lambda name: asked.append(name) or find(name)
+    rows, review, _ = look_up(links, lambda *_: None, client, log=str, pins=pins)
+    assert [(row["company"], row["matched_to"]) for row in rows] == [("SC", "Second Corporation")]
+    assert [r["company"] for r in review] == ["Unknown LLC"]
+    # As it was written: without "Inc." it could find the same wrong company again.
+    assert asked[:2] == ["Second Corporation", "Unknown Inc."]
+
+
 def test_a_headquarters_abroad_is_named_by_its_town():
     """A building or street says little, so the first place with a population is used."""
 

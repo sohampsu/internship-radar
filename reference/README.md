@@ -30,8 +30,8 @@ after a company moves.
 In `company_fixes.csv`, an empty cell leaves the looked-up value alone and a dash clears it.
 `size_range` is one of 1-10, 11-50, 51-200, 201-500, 501-1000, 1001-5000, 5001-10000 or 10001+.
 
-In `company_pins.csv`, `wikidata` is the record's number, or "none" when no record is the right
-company.
+In `company_pins.csv`, `wikidata` is the record's number, "none" when no record is the right company,
+or the company's fuller name when a search for the short one finds somebody else.
 
 In `industry_names.csv`, a dash hides a label that says little about the company.
 
