@@ -103,8 +103,8 @@ a public repository after 60 days without activity. The Actions tab has a button
 ## What it doesn't know
 
 - **Exact addresses.** Postings name a town, so distances are straight lines to the middle of it.
-- **Every company's size.** On December 22, 2026, about half of the companies had a figure from a
-  source worth trusting. The rest say "size unknown".
+- **Every company's size.** On December 22, 2026, 43% of the companies had a figure from a source
+  worth trusting. They had 61% of the openings. The rest say "size unknown".
 - **Every role type.** Roles are worked out from the words in a title. In two samples of 100 titles
   each, at least 95 came out right.
 - **Every season.** About three openings in ten never name one. They're listed when they went up after

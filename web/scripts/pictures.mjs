@@ -85,6 +85,7 @@ const bringIn = async (page) => {
 try {
   await picture('explore', {})
   await picture('explore-dark', { theme: 'dark' })
+  await picture('expected', { path: '/#expected-fiserv' })
   await picture('phone', { width: 390, height: 844 })
   await picture('tracker', { path: '/#tracker', steps: bringIn })
 } finally {
