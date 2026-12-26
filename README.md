@@ -19,6 +19,8 @@ and how big the company is, and a private tracker keeps up with what you've appl
 - See who listed here last season and hasn't yet, with the date they did, and set a reminder to look.
 - Get links to nearby employers whose openings can't be read automatically.
 
+<img src="docs/expected.jpg" alt="An employer that hasn't opened yet, with the date it listed last season, the roles it had, and a button to set a reminder.">
+
 **Track applications**
 
 - Bring in a spreadsheet you already keep. The app says what it made of every row first.
