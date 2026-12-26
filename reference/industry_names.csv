@@ -1,4 +1,8 @@
 wikidata,shown
+accounting,Accounting
+activities of head offices,-
+advertising,Advertising
+advertising agency,Advertising
 advertising industry,Advertising
 aerospace,Aerospace
 aerospace engineering,Aerospace
@@ -6,6 +10,7 @@ aerospace industry,Aerospace
 agribusiness,Agriculture
 aircraft and space construction,Aerospace
 aircraft industry,Aerospace
+alcohol industry,Alcoholic drinks
 aluminium industry,Aluminum
 analytics,Analytics
 architecture,Architecture
@@ -13,60 +18,111 @@ arms industry,Defense
 artificial intelligence,Artificial intelligence
 asset management,Investment management
 automotive industry,Automotive
+automotive supplier,Car parts
+autonomous car,Self-driving cars
+autonomous driving,Self-driving cars
 aviation,Aerospace
 bank,Banking
+bedding,Furniture
 beverage industry,Beverages
+bijou,Fashion accessories
 biomedical engineering,Medical devices
 biotechnology,Biotechnology
+biotechnology industry,Biotechnology
 bitcoin,Cryptocurrency
+bricolage,Tools
+building material,Building materials
+business and other management consultancy activities,Consulting
 business software industry,Software
+car dealership,Car sales
 car rental company,Car rental
+carsharing,Car sharing
+cartography,Mapping
+catering,Catering
+certification services provider,Certification
 chemical industry,Chemicals
+civil aviation,Aviation
 civil engineering,Engineering
+closed-circuit television,Security cameras
+clothing industry,Clothing
 cloud computing,Cloud computing
+cloud storage,Cloud storage
+combined administrative office services,-
+competitive intelligence,Business data
 computer hardware industry,Computer hardware
+computer industry,Computers
+computer network,Networking
 computer security,Cybersecurity
 computer storage media,Data storage
+computer-generated imagery,Animation
 conglomerate,Conglomerate
+construction,Construction
+consulting,Consulting
 consulting company,Consulting
 consumer electronics industry,Consumer electronics
 consumer goods industry,Consumer goods
+corporate services,Business services
+cosmetics industry,Cosmetics
 crowdfunding,Crowdfunding
+cybersecurity,Cybersecurity
 dairy industry,Dairy
+data analysis,Data and analytics
 data analytics software industry,Software
+data center management,Data centers
 defence industry,Defense
+defense contractor,Defense
 delivery,Delivery
+dental insurance,Dental insurance
+discount store,Discount stores
 distributed generation,Energy
 e-commerce,E-commerce
 economics of banking,Banking
 education,Education
+education consultancy,Education
+educational system,Education
 educational technology,Education technology
 electric power industry,Utilities
+electric power systems component,Power equipment
+electric vehicle charging network,Electric car charging
 electrical engineering,Electrical equipment
 electrical industry,Electrical equipment
+electricity generation,Electricity
 electricity supply company,Utilities
 electronics,Electronics
 electronics industry,Electronics
+emergency and relief,Disaster relief
+employment services industry,Staffing
 energy company,Energy
 energy industry,Energy
 energy supply,Energy
 energy technology,Energy
 engineering,Engineering
 enterprise software,Software
+entertainment,Entertainment
 environment,Environment
+environmental consulting,Environmental consulting
+essential oil,Essential oils
 event management,Event management
 family office,Investment management
 fantasy sports video game,Sports betting
+fast-moving consumer goods,Consumer goods
 finance,Financial services
 financial sector,Financial services
 financial services,Financial services
 fintech,Fintech
 fishing,-
 food delivery,Food delivery
+food industry,Food
 food processing,Food
+food retail sector,Food
+food technology,Food
 foodservice distributor,Food distribution
+furniture industry,Furniture
+gambling,Gambling
 gastronomy,Restaurants
 geospatial industry,Mapping
+grid energy storage,Energy storage
+grocery store,Groceries
 hardware store,Retail
 health care,Health care
 health care industry,Health care
@@ -75,77 +131,158 @@ health insurance,Health insurance
 "heating, ventilation, and air conditioning",Heating and cooling
 hedge fund,Hedge fund
 higher education,Education
+holding company activities,-
 hospitals and rehabilitation,Health care
+human resource management,Human resources
+industrial gas,Industrial gases
 industrial manufacturing,Manufacturing
 information and communications technology,Technology
+information industry,Information services
 information technology,Technology
+information technology consulting,IT consulting
 information technology industry,Technology
+information technology operations,IT services
+infrastructure industry,Infrastructure
 insurance,Insurance
 insurance broker,Insurance
+insurance company,Insurance
 insurance industry,Insurance
+integrated device manufacturer,Semiconductors
+interactive entertainment,Video games
+interior design,Interior design
 international standard industrial classification,-
 internet,Technology
+internet dating industry,Online dating
 internet industry,Technology
+internet portal,-
+internet security,Cybersecurity
 investment,Investment management
 investment management,Investment management
+iron and steel industry,Steel
+it performance management,Software
 it service management,Technology
+it systems and software consulting,Software
+legal tech,Legal software
 "libraries, archives, museums and other cultural activities",Libraries
+lighting,Lighting
 logistics,Logistics
+machine industry,Machinery
+management consulting industry,Consulting
+manufacture of industrial gases,Industrial gases
 manufacture of machinery and equipment,Manufacturing
 manufacture of sugar,Food ingredients
 manufacturing industry,Manufacturing
 manufacturing of scientific and technical instrumentation,Scientific instruments
+market research,Market research
+marketing,Marketing
+marketing consulting services,Marketing
+marketing research,Market research
 marketing software industry,Software
+mass media,Media
+measurement tool,Lab instruments
+meatpacking industry,Meat
 mechanical engineering,Manufacturing
+media industry,Media
 medical device,Medical devices
 medical equipment,Medical devices
+medical technology,Medical devices
 medical technology industry,Medical devices
+medicine,-
+membrane,Filtration
+metal industry,Metals
 meteorology,Weather
 mining,Mining
 mining industry,Mining
+mobile application development,Mobile apps
+networking hardware,Networking
+neuroscience,-
+neurotechnology,Neurotechnology
+news,News
 nuclear power,Nuclear power
 occupational safety,-
+online service provider,-
+operation of sports facilities,Event venues
+optics,Optics
+packaging machine,Packaging machinery
 passenger transport,Public transit
+performing arts,Performing arts
 personal care product,Consumer goods
+personal finance,Personal finance
+pest control,Pest control
+pesticide and other agricultural chemical manufacturing,Agriculture
 petroleum industry,Oil and gas
 pharmaceutical industry,Pharmaceuticals
+photo industry,Photography
 photography,-
 printed circuit board,Electronics
+private security company,Security
 product distribution,-
+product packaging industry,Packaging
 professional service,Professional services
+professional services firm,Professional services
 professional services industry,Professional services
+psychotherapy,Mental health care
 public security industry,Public safety technology
+public transport,Transportation
 public utility,Utilities
 publishing,Publishing
+pulp and paper industry,Paper and packaging
+quantum computing industry,Quantum computing
+quaternary sector of the economy,-
 radio broadcasting,Radio
+rail industry,Rail
 rail transport,Rail
+real estate industry,Real estate
 real estate investment trust,Real estate
 recording medium,Data storage
 renewable energy,Renewable energy
+renting,Rentals
+research,Research
+research and development,Research
+restaurant,Restaurants
 retail,Retail
+retail chain,Retail
 robotics,Robotics
+securities industry,Securities
 self-service laundry,Laundry equipment
 semiconductor industry,Semiconductors
+semiconductor industry in south korea,Semiconductors
+service,-
+shipbuilding,Shipbuilding
 show business,Live entertainment
 social media,Social media
 software as a service,Software
 software development,Software
 software industry,Software
 space industry,Space
+space-based economy,Space
+sports entertainment,Sports entertainment
 sports industry,Sports equipment
 sports media,Sports media
 streaming media,Streaming
+surveillance,Surveillance
 taxi service,Ride hailing
 technology,Technology
+technology company,Technology
 technology industry,Technology
+telecommunications,Telecommunications
 telecommunications device,Telecommunications
 telecommunications industry,Telecommunications
+telematics,Fleet tracking
 television,Television
 tourism industry,Travel
 translation,Translation
 transport,Transportation
+transport industry,Transportation
 travel technology,Travel
+video game development,Video games
 video game industry,Video games
+virtualization,Software
+water supply,Water
+water transport,Shipping
 wealth management,Investment management
 wholesale,Wholesale
 "wholesale (business-to-business) of computers, computer peripheral equipment and software",-
+"wholesale of computers, computer peripheral equipment and software",Electronics distribution
+wholesale trade (business-to-business) of clothing and footwear,Fashion
+wholesale trade (business-to-business) of household appliances,Electronics

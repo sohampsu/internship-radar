@@ -1,34 +1,51 @@
 company,employees,size_range,as_of,hq,industry,founded,website,source,source_url,note
 3M,,,,,Conglomerate,,,,,Industry corrected by hand
 ABB,,,,,Electrical equipment,,,,,Industry corrected by hand
+Air Liquide,,,,"Paris, France",,,,,,Listed as a district
+Alarm.com,,,,,Home security,,,,,Industry corrected by hand
+Alcami,,,,"Wilmington, NC",,,,,,Read as Wilmington in Delaware
 Amtrak,,,,"Washington, DC",,,,,,No headquarters listed
 Apple,,,,,Consumer electronics,,,,,Industry corrected by hand
 Atlassian,,,,"Sydney, Australia",,,,,,Listed as a street address
 Barclays,,,,"London, United Kingdom",,,,,,Listed as a building
 Bass Pro Shops,,,,,Retail,,,,,Industry corrected by hand
 Berkshire Hathaway Energy,,,,,Utilities,,,,,Industry corrected by hand
+Bombardier,,,,,Aerospace,,,,,Industry corrected by hand
+Clorox,,,,,Consumer goods,,,,,Industry corrected by hand
 Cooper Standard,,,,"Northville, MI",,,,,,Moved from Novi
+Creation Technologies,,,,-,,,,,,Moved from Canada since this was recorded
+Crowe,,,,"Chicago, IL",,,,,,Listed for its global network
 Deliveroo,-,,-,,,,,,,The figure counts its delivery riders
+DiDi Global,,,,"Beijing, China",,,,,,Listed as its legal seat
 Ernst & Young,,,,"London, United Kingdom",,,,,,Listed as a district
 First Citizens BancShares,,,,,Banking,,,,,Industry corrected by hand
 GlobalFoundries,,,,"Malta, NY",,,,,,Its town is not in the town table
 Hitachi,,,,"Tokyo, Japan",Conglomerate,,,,,Listed as a district. Industry corrected by hand
 Honeywell,,,,,Conglomerate,,,,,Industry corrected by hand
+Iovance Biotherapeutics,,,,"San Carlos, CA",,,,,,Listed as its factory
 Johns Hopkins Applied Physics Laboratory,,,,,Research,,,,,Industry corrected by hand
 KLA,,,,,Semiconductors,,,,,Industry corrected by hand
+Klein Tools,,,,"Lincolnshire, IL",,,,,,Listed as its factory
 Koch Industries,,,,,Conglomerate,,,,,Industry corrected by hand
 Kyowa Kirin,,,,"Tokyo, Japan",,,,,,Listed as a building
 LexisNexis Risk Solutions,,,,,Analytics,,,,,Industry corrected by hand
+Liberty University,-,,-,,,,,,,The figure is far too small
+Locus Robotics,,,,"Wilmington, MA",,,,,,Read as Wilmington in Delaware
+Lumos,,,,-,,,,,,Moved since this was recorded
 Microchip Technology,,,,,Semiconductors,,,,,Industry corrected by hand
 MUFG,,,,"Tokyo, Japan",,,,,,Listed as a district
+Northrop Grumman,,,,,Aerospace and defense,,,,,Industry corrected by hand
 Panasonic Holdings,,,,,Electronics,,,,,Industry corrected by hand
 Procter & Gamble,,,,,Consumer goods,,,,,Industry corrected by hand
 RaceTrac,,,,,Convenience stores,,,,,Industry corrected by hand
 Red Ventures,,,,,Digital media,,,,,Industry corrected by hand
+Resmed,,,,,Medical devices,,,,,Industry corrected by hand
 Riot Games,,,,,Video games,,,,,Industry corrected by hand
+SetPoint Medical,,,,"Valencia, CA",,,,,,Read as Valencia in Ecuador
 Snap,,,,,Social media,,,,,Industry corrected by hand
 SpaceX,,,,"Starbase, TX",,,,,,Its town is too new for the town table
 Texas Instruments,,,,,Semiconductors,,,,,Industry corrected by hand
 Total Quality Logistics,,,,"Cincinnati, OH",,,,,,"In Union Township, just outside the city"
 TransUnion,,,,,Credit reporting,,,,,Industry corrected by hand
+Veolia,,,,"Aubervilliers, France",,,,,,Listed as an old address
 Wawa,,,,,Convenience stores,,,,,Industry corrected by hand
