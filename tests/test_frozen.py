@@ -21,8 +21,9 @@ def done():
         data = simplify.frozen(CACHE)
     except httpx.HTTPError as error:
         pytest.skip(f"the pinned list could not be downloaded: {error}")
-    rows, _ = simplify.parse(data)
-    result = build(rows, Gazetteer(), now=1_798_000_000)
+    gazetteer = Gazetteer()
+    rows = simplify.this_season(simplify.read(data), gazetteer.find)
+    result = build(rows, gazetteer, now=1_798_000_000)
     result.row_count = len(rows)
     return result
 

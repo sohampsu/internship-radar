@@ -228,15 +228,29 @@ test('the sources are credited, and the note fits the screen @phone', async ({ p
   await expect(list).toBeHidden()
 })
 
-test('a posting that never names its season says so', async ({ page }) => {
-  const [first, second] = postings
-  await page.route('**/data/postings.json', (route) =>
-    route.fulfill({ json: [{ ...first, season: 'assumed' }, second] }),
+test('openings that never name their season say so, and can be left out @phone', async ({
+  page,
+}) => {
+  const near = postings.filter((p) => openToBachelors(p) && nearest(p) <= 30)
+  const unstated = near.filter((p) => p.season)
+  expect(unstated.length).toBeGreaterThan(0)
+  expect(unstated.length).toBeLessThan(near.length)
+  await start(page)
+  const count = page.locator('.list-head b')
+  await expect(count).toHaveText(`${near.length} openings`)
+  await page.getByPlaceholder('Title or company').fill(unstated[0]!.title)
+  await expect(page.locator(`[data-posting="${unstated[0]!.id}"]`)).toContainText(
+    'Season not stated',
   )
-  await start(page, `/#role-${first!.id}`)
+  await page.getByPlaceholder('Title or company').fill('')
+  await page.getByRole('button', { name: 'Says Summer 2027' }).click()
+  await expect(count).toHaveText(`${near.length - unstated.length} openings`)
+  await expect(page).toHaveURL(/season=stated/)
+
+  await page.goto(`/#role-${unstated[0]!.id}`)
   await expect(page.getByText("The title doesn't say.")).toBeVisible()
-  await page.goto(`/#role-${second!.id}`)
-  await expect(page.getByRole('heading', { name: second!.title })).toBeVisible()
+  await page.goto(`/#role-${near.find((p) => !p.season)!.id}`)
+  await expect(page.getByRole('link', { name: 'View posting' })).toBeVisible()
   await expect(page.getByText("The title doesn't say.")).toHaveCount(0)
 })
 

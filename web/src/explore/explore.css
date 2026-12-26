@@ -292,15 +292,15 @@
   content: '';
 }
 .who {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   font-weight: 500;
 }
+/* The bars follow the last word of the name, even when it wraps. */
 .who .size-bars {
   height: 13px;
   width: 18px;
+  margin-left: 6px;
   color: var(--soft);
+  vertical-align: -1px;
 }
 .where {
   color: var(--soft);

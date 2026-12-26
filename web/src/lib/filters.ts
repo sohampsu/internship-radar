@@ -27,6 +27,8 @@ export interface Search {
   degree: Degree | null
   sort: Sort
   hideApplied: boolean
+  /** Leave out openings that don't say which season they're for. */
+  statedOnly: boolean
   /** Only what the map showed when "List this view" was pressed. Replaces the distance limit. */
   box: Box | null
 }
@@ -97,6 +99,7 @@ export function passes(posting: Posting, search: Search, mine: Mine, now: number
   // A posting that names no degree might be open to anyone, so it stays.
   if (degree && posting.degrees.length && !posting.degrees.includes(degree)) return false
   if (search.hideApplied && mine.applied.has(posting.id)) return false
+  if (search.statedOnly && posting.season) return false
   return !text || words(text).every((word) => posting.text.includes(word))
 }
 

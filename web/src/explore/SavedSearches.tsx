@@ -16,6 +16,7 @@ export function describe(search: Search): string {
     ...search.roles.map((r) => ROLES[r]),
     ...search.sizes.map((s) => SIZES[s].name.toLowerCase()),
     ...search.modes.map((m) => MODES[m].toLowerCase()),
+    ...(search.statedOnly ? ['says Summer 2027'] : []),
     ...(search.text ? [`“${search.text}”`] : []),
   ]
   const where = search.box

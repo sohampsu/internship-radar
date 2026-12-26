@@ -96,7 +96,9 @@ a public repository after 60 days without activity. The Actions tab has a button
   source worth trusting. The rest say "size unknown".
 - **Every role type.** Roles are worked out from the words in a title. In two samples of 100 titles
   each, at least 95 came out right.
-- **Every season.** Some employers never name one. The app says when it is only going by the date.
+- **Every season.** About three openings in ten never name one. They're listed when they went up after
+  August 1 and nothing in the title points to another time of year. Each one says so, and a filter
+  leaves them out.
 - **LinkedIn, Indeed or ZipRecruiter.** Their terms don't allow reading them automatically, so it
   doesn't.
 

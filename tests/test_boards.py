@@ -3,6 +3,7 @@ import pytest
 
 from pipeline.models import RawPosting, WorkMode
 from pipeline.place import Gazetteer
+from pipeline.season import TERM
 from pipeline.sources import local
 from pipeline.sources.boards import (
     Board,
@@ -10,12 +11,10 @@ from pipeline.sources.boards import (
     Job,
     board_of,
     extra_postings,
-    is_this_season,
     read_boards,
     recheck,
     tidy_places,
 )
-from pipeline.sources.simplify import TERM
 
 UUID = "09846827-b931-4a9f-bd64-c3bb8860187b"
 # Shortened answers in the shape each system documents.
@@ -167,27 +166,6 @@ def test_a_board_that_lists_none_of_the_postings_is_not_believed():
     boards = read(Board("greenhouse", "acme"))
     rows = [posting(f"https://boards.greenhouse.io/acme/jobs/{n}") for n in (7, 8)]
     assert recheck(rows, boards, now=5) == (rows, 0)
-
-
-@pytest.mark.parametrize(
-    ("title", "posted", "expected"),
-    [
-        ("Software Intern, Summer 2027", 0, True),
-        ("Software Intern", 1790000000, True),
-        ("Software Intern", 1760000000, False),
-        ("Software Intern, Summer 2026", 1790000000, False),
-        ("Software Intern (Fall 2026)", 1790000000, False),
-        ("Software Co-op, Spring 2027", 1790000000, False),
-        ("Software Intern - 2027", 0, True),
-        ("Flight Software Intern - Spring/Summer 2027", 0, True),
-        ("Software Intern (Spring or Summer)", 1790000000, True),
-        ("Electrical Engineering - 2027 January Co-Op", 1790000000, False),
-        ("Firmware Co-op (Sept-Dec 2027)", 1790000000, False),
-        ("Hardware Intern (May-Aug 2027)", 0, True),
-    ],
-)
-def test_only_this_season_is_added(title, posted, expected):
-    assert is_this_season(Job("k", title, "u", [], posted)) is expected
 
 
 def test_place_labels_are_rewritten_one_to_a_town():

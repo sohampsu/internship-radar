@@ -66,6 +66,7 @@ export const Row = memo(function Row(props: Props) {
           <span>{ago(posting.posted)}</span>
           {posting.mode && posting.mode !== 'remote' && <span>{MODES[posting.mode]}</span>}
           {posting.links.length > 1 && <span>{plural(posting.links.length, 'opening')}</span>}
+          {posting.season && <span>Season not stated</span>}
           {!state.applied && state.appliedBefore && <span>Applied here before</span>}
           {state.following && <span>Following</span>}
         </p>

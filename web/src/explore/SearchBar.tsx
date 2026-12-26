@@ -158,6 +158,23 @@ function One<T extends string | number>({ label, value, options, onChange }: One
   )
 }
 
+interface ToggleProps {
+  label: string
+  on: boolean
+  onChange: (on: boolean) => void
+}
+
+const Toggle = ({ label, on, onChange }: ToggleProps) => (
+  <button
+    type="button"
+    className={`chip${on ? ' on' : ''}`}
+    aria-pressed={on}
+    onClick={() => onChange(!on)}
+  >
+    {label}
+  </button>
+)
+
 export function Filters({ search, hasApplied }: { search: Search; hasApplied: boolean }) {
   const count = activeFilters(search)
   return (
@@ -202,15 +219,17 @@ export function Filters({ search, hasApplied }: { search: Search; hasApplied: bo
         options={[[null, 'Any degree'], ...DEGREES.map((d) => [d, d] as const)]}
         onChange={(degree) => change({ degree })}
       />
+      <Toggle
+        label="Says Summer 2027"
+        on={search.statedOnly}
+        onChange={(statedOnly) => change({ statedOnly })}
+      />
       {hasApplied && (
-        <button
-          type="button"
-          className={`chip${search.hideApplied ? ' on' : ''}`}
-          aria-pressed={search.hideApplied}
-          onClick={() => change({ hideApplied: !search.hideApplied })}
-        >
-          Hide applied
-        </button>
+        <Toggle
+          label="Hide applied"
+          on={search.hideApplied}
+          onChange={(hideApplied) => change({ hideApplied })}
+        />
       )}
       {count > 0 && (
         <button
@@ -224,6 +243,7 @@ export function Filters({ search, hasApplied }: { search: Search; hasApplied: bo
               days: null,
               degree: null,
               hideApplied: false,
+              statedOnly: false,
             })
           }
         >

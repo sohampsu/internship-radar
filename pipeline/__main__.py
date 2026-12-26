@@ -23,6 +23,7 @@ from pipeline.publish import (
     write_role_words,
     write_search,
 )
+from pipeline.season import TERM
 from pipeline.sources import boards, local, simplify, wikidata
 
 ROOT = Path(__file__).parent.parent
@@ -74,13 +75,19 @@ def run_build(args: argparse.Namespace) -> int:
     started = time.time()
     try:
         raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download(args.version)
-        rows, other_seasons = simplify.parse(raw)
-    except (httpx.HTTPError, ValueError, KeyError) as error:
+        listed = simplify.read(raw)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
         print(f"Not published: the main list couldn't be read ({error})", file=sys.stderr)
         return 1
+    gazetteer = Gazetteer()
+    rows = simplify.this_season(listed, gazetteer.find)
+    unstated = sum(1 for row in rows if not row.terms)
+    print(
+        f"{len(rows)} of the list's {len(listed)} rows are for {TERM}, "
+        f"{unstated} of them going by their date"
+    )
     sources = {"simplify": {"ok": True, "rows": len(rows), "read_at": int(started)}}
 
-    gazetteer = Gazetteer()
     employers = local.load()
     if args.boards:
         rows, sources["boards"] = read_boards(rows, employers, gazetteer, int(started))
@@ -89,7 +96,6 @@ def run_build(args: argparse.Namespace) -> int:
     )
     write_report(ROOT / "build", done.dropped, done.unplaced)
 
-    print(f"{len(rows)} rows for {simplify.TERM}, {other_seasons} for other seasons")
     print(f"{len(done.postings)} open postings at {len(done.companies)} companies")
     for note in done.result.notes:
         print(f"  {note}")
@@ -131,7 +137,8 @@ def _write_rows(path: Path, rows: list[dict]) -> None:
 def run_sizes(args: argparse.Namespace) -> int:
     """Look companies up. Everything goes to the reviewed table, or only new ones to a cache."""
     raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download()
-    openings, _, _ = merge(simplify.parse(raw)[0])
+    gazetteer = Gazetteer()
+    openings, _, _ = merge(simplify.this_season(simplify.read(raw), gazetteer.find))
     links: dict[str, list[str]] = {}
     for opening in openings:
         links.setdefault(opening.company, []).extend(opening.links)
@@ -147,7 +154,6 @@ def run_sizes(args: argparse.Namespace) -> int:
         known = _names_in(SIZES) | by_id.keys() | tried.keys()
         links = {name: found for name, found in links.items() if company_id(name) not in known}
 
-    gazetteer = Gazetteer()
     rows, review, candidates = wikidata.look_up(
         links, gazetteer.nearest_us_city, pins=pins, us_city_in=gazetteer.us_city_in
     )

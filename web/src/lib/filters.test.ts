@@ -28,7 +28,7 @@ const data = join(
     posting('remote', { places: ['remote'] }),
     posting('state', { places: ['pa'] }),
     posting('phd', { degrees: ['PhD'] }),
-    posting('old', { posted: NOW / 1000 - 90 * 86_400 }),
+    posting('old', { posted: NOW / 1000 - 90 * 86_400, season: 'assumed' }),
     posting('orphan', { company: 'missing' }),
     posting('bad', { links: ['javascript:alert(1)'] }),
   ],
@@ -99,6 +99,11 @@ describe('search', () => {
     expect(ids(find({ text: 'data rail' }).inside)).toEqual(['both'])
   })
 
+  it('can leave out openings that do not name a season', () => {
+    expect(ids(find().inside)).toContain('old')
+    expect(ids(find({ statedOnly: true }).inside)).toEqual(['near', 'both', 'tiny'])
+  })
+
   it('lists a whole map view when asked, whatever the distance', () => {
     expect(ids(find({ box: [-72, 42, -70, 43] }).inside).sort()).toEqual(['both', 'far'])
   })
@@ -136,6 +141,7 @@ describe('shareable address', () => {
       degree: null,
       sort: 'small',
       hideApplied: true,
+      statedOnly: true,
       box: [-72, 42, -70, 43],
     })
     expect(fromQuery(toQuery(full))).toEqual(full)

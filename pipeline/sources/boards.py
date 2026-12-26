@@ -25,13 +25,10 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 import httpx
 
 from pipeline.clean import job_key, squash
-from pipeline.label import roles_for
-from pipeline.models import Place, RawPosting, Role, WorkMode
-from pipeline.sources.simplify import TERM
+from pipeline.models import Place, RawPosting, WorkMode
+from pipeline.season import is_tech_internship, is_this_season, terms_for
 
 AGENT = "InternshipRadar/0.1 (+https://github.com/sohampsu/internship-radar)"
-# Older jobs with no year in the title are most likely for a season that has passed.
-SEASON_OPENED = int(datetime.fromisoformat("2026-08-01T00:00:00+00:00").timestamp())
 
 
 @dataclass(frozen=True)
@@ -254,36 +251,6 @@ def recheck(rows: list[RawPosting], boards: Boards, now: int) -> tuple[list[RawP
     return [changes.get(id(row), row) for row in rows], closed
 
 
-_OTHER_YEAR = re.compile(r"\b20(?!27)\d\d\b|(?<!\d)'?2[4-6]\b")
-# A co-op that starts in January is no use to someone who is free from May to August.
-_OTHER_START = re.compile(
-    r"\b(?:fall|autumn|winter|spring|off[- ]?season|jan(?:uary)?|feb(?:ruary)?|march"
-    r"|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b"
-)
-
-
-def names_this_season(title: str) -> bool:
-    return "2027" in title
-
-
-def is_this_season(job: Job) -> bool:
-    """Whether an internship is for Summer 2027, going by its title or else by its date."""
-    title = job.title.lower()
-    if not names_this_season(title) and (
-        _OTHER_YEAR.search(title) or job.posted_at < SEASON_OPENED
-    ):
-        return False
-    return "summer" in title or not _OTHER_START.search(title)
-
-
-# Jobs that run an internship program, such as "Senior Program Manager, Intern Experience".
-_RUNS_INTERNS = re.compile(
-    r"^(?:senior|sr\.?|staff|principal|director|head)\b"
-    r"|\bintern(?:ship)?s? (?:experience|recruit\w*|coordinator|program (?:manager|lead))\b",
-    re.I,
-)
-
-
 _NOISE = re.compile(r"\((?:.*?)\)|\b(?:hq|headquarters|office|campus|hybrid|on-?site)\b", re.I)
 
 
@@ -316,11 +283,9 @@ def extra_postings(
     extras = []
     for board, jobs in boards.jobs.items():
         for job in jobs.values():
-            if job.key in known or not job.is_internship or not is_this_season(job):
+            if job.key in known or not job.is_internship:
                 continue
-            if _RUNS_INTERNS.search(job.title):
-                continue
-            if roles_for(job.title, None) == [Role.OTHER]:
+            if not is_this_season(job.title, job.posted_at) or not is_tech_internship(job.title):
                 continue
             places = [
                 label
@@ -336,7 +301,7 @@ def extra_postings(
                     title=job.title,
                     url=job.url,
                     locations=places,
-                    terms=[TERM] if names_this_season(job.title) else [],
+                    terms=terms_for(job.title),
                     posted_at=job.posted_at,
                     updated_at=job.posted_at,
                     work_mode=job.work_mode,

@@ -14,6 +14,7 @@ export const DEFAULT_SEARCH: Search = {
   degree: "Bachelor's",
   sort: 'near',
   hideApplied: false,
+  statedOnly: false,
   box: null,
 }
 
@@ -37,6 +38,7 @@ export function toQuery(search: Search): string {
   if (search.degree !== DEFAULT_SEARCH.degree) q.set('degree', search.degree ?? 'any')
   if (search.sort !== DEFAULT_SEARCH.sort) q.set('sort', search.sort)
   if (search.hideApplied) q.set('applied', 'hide')
+  if (search.statedOnly) q.set('season', 'stated')
   if (search.box) q.set('box', search.box.map((n) => n.toFixed(3)).join(','))
   return q.toString()
 }
@@ -66,6 +68,7 @@ export function fromQuery(query: string): Search {
   const sort = q.get('sort')
   if (sort && Object.hasOwn(SORTS, sort)) search.sort = sort as Sort
   search.hideApplied = q.get('applied') === 'hide'
+  search.statedOnly = q.get('season') === 'stated'
   const box = (q.get('box') ?? '').split(',').map(Number)
   if (box.length === 4 && box.every(Number.isFinite)) search.box = box as Box
   return search
@@ -79,6 +82,7 @@ export function activeFilters(search: Search): number {
     Number(search.modes.length > 0) +
     Number(search.days !== null) +
     Number(search.degree !== null) +
-    Number(search.hideApplied)
+    Number(search.hideApplied) +
+    Number(search.statedOnly)
   )
 }
