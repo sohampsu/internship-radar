@@ -1,7 +1,7 @@
 company,wikidata,note
 ABB,Q52825,ABB Group
 Acuity,Q4677870,Formerly Acuity Brands
-AEG,Anschutz Entertainment Group,Found a German appliance maker
+AEG,Q569417,Anschutz Entertainment Group
 Air Space Intelligence,Q141529997,Listed as ASI
 ALKU,none,Found a record label
 Ambiq,Q118301539,Ambiq Micro
@@ -23,10 +23,10 @@ Cadent,none,Found a British gas network
 Cartesian,none,Found an Australian software company
 CAS,Q911173,Chemical Abstracts Service
 Catalent,Q19866242,Not its UK branch
-Circle,Circle Internet Group,Found a small company in Wisconsin
+Circle,Q17007851,Circle Internet Group
 Citi,Q219508,"Citigroup, not Citibank"
-CLEAR,Clear Secure,Found a British climate consultancy
-CNA,CNA Financial,Found a news agency in Taiwan
+CLEAR,Q25245477,Clear Secure
+CNA,Q5013072,CNA Financial
 Consumers Credit Union,Q111381516,The one in Illinois
 Cooper Standard,Q5167736,
 CoorsTek,Q5168054,Not its Japanese branch
@@ -37,39 +37,39 @@ Diversified Energy,Q99756088,Same website
 DTCC,Q1191721,
 DwyerOmega,none,Found only one of the two companies that merged
 Edwards Lifesciences,Q16966841,Not its Korean branch
-Empower,Empower Retirement,Found laboratory software
-Emsi,Lightcast,Renamed. Found a chain of gas stations
+Empower,Q30634563,Empower Retirement
+Emsi,none,Renamed Lightcast. Found a chain of gas stations.
 Enova,Q30259169,"The Chicago lender, not a Norwegian agency"
 ENSCO,none,Found an oil drilling company
 Eurofins,Q324846,Eurofins Scientific
-Everest,Everest Re,Found a record label
+Everest,Q1381973,Everest Re
 EVERSANA,none,Found only its Canadian branch
 Exa,none,Found a simulation software company
-First Financial,First Financial Bankshares,Found a bank in Taiwan
+First Financial,Q106253755,First Financial Bankshares
 First National Bank,Q5426765,"FNB Corporation, Pittsburgh"
 Five Rings Capital,Q113466709,
 Fizz,none,Found a Canadian phone company
-Flex,Flextronics,Found a Japanese car dealer
+Flex,Q1140680,Not its Swedish branch
 Forterra,none,Found a British brick maker
 Foundation,none,Found the ordinary word
 Freeform,none,Found a television channel
 Galaxy,none,Found a soccer club
 Garage,none,Found a bar in Norway
 Gen,Q677085,Gen Digital
-Gentex Corporation,Gentex,Found a helmet maker in Pennsylvania
+Gentex Corporation,Q5533602,Gentex in Michigan
 GHD,Q5513409,
 Google,Q95,"The company, not the search engine"
 Highmark Health,Q131346525,
 Homebase,Q135067978,The scheduling software company
 Impel,none,Found a Polish company
-Inspire,Inspire Medical Systems,Found a Japanese company
+Inspire,Q50038595,Inspire Medical Systems
 Instead,none,Found a Latvian company
 Integrate,Q141105307,The Seattle space software company
-Integrity,Integrity Marketing Group,Found a British consultancy
-K1,K1 Investment Management,Found a kickboxing league
+Integrity,none,Found a British consultancy. The insurance company has no record.
+K1,Q142387671,K1 Investment Management
 KBR,Q596499,
 Koch Industries,Q1496384,
-Kroll,Kroll Inc.,Found a German publisher
+Kroll,Q1682000,
 Lifeway,Q6544644,Lifeway Christian Resources
 Lonza,Q674216,Lonza Group
 Lozier,none,Found a car maker that closed in 1915
@@ -88,7 +88,7 @@ Meta,Q380,
 MKS Instruments,Q30283915,Not its German branch
 Mohawk,none,Found an aircraft
 Moog,none,Found only its German branch
-Motive,Motive Technologies,Found a game studio
+Motive,none,Found a game studio. The trucking software company has no clear record.
 MUFG,Q1542175,
 Nash,none,Found a holding company
 National Life,Q6974184,
@@ -97,23 +97,24 @@ NOV,Q1817417,Formerly National Oilwell Varco
 Nova-Tech,none,Found a different company
 Novanta,Q100956173,Not its UK branch
 Parsons,none,Found a UK turbine maker
-Pega,Pegasystems,Found a Czech company
+Pega,Q7160600,Pegasystems
+Persistent Systems,none,Found an Indian IT company. The radio maker in New York has no record.
 PMG,none,Found a Ukrainian news site
 Podium,none,Found a Dutch publisher
 Point72,Q2204741,
-Premier,Premier Inc.,Found a Russian streaming service
+Premier,none,Found a Russian streaming service. The healthcare company has no record.
 Pulse,none,Found a film distributor
 Red Bull,Q698639,"The company, not the drink"
 Riddell,Q7332359,
 Rivian and Volkswagen Group Technologies,Q133799989,
 Roku,Q7360089,
-RSM,RSM US,Found a medical society
+RSM,Q6801356,RSM US
 Saab,Q219501,
 SciTec,none,Found a Hungarian supplement maker
 Serval,none,Found a university's archive
 Servco,Q136933161,
 Sierra,none,Found a video game studio
-Simon,Simon Property Group,Found a Japanese company
+Simon,Q2287759,Simon Property Group
 Skyways,none,Found a Swedish airline
 Smartsheet,Q85801645,"The company, not the software"
 Société Générale de Surveillance (SGS),Q669620,SGS S.A.
@@ -121,7 +122,7 @@ Tacit,none,Found a book publisher
 Tandem,none,Found an Australian nonprofit
 TD Bank,Q1194832,
 Teledyne,Q7696127,
-Tempus,Tempus AI,Found a university program
+Tempus,Q127040202,Tempus AI
 Terranova,none,Found a German television station
 Texas Rangers,none,Found a group of architects
 The Clearing House,Q7723351,
@@ -129,17 +130,17 @@ The Walt Disney Company,Q7414,Not its Japanese branch
 Trace Labs,none,Two companies share the name
 Trajectory,none,Found an advisory firm
 Trinzic,Q141426850,
-Triumph,Triumph Financial,Found a car maker
+Triumph,none,Found a car maker. The Dallas bank has no clear record.
 TruStage,Q140870595,
 Tyson Foods,Q1325987,Not its UK branch
-Ultra,Ultra Electronics,Found a Finnish magazine
+Ultra,Q7880445,Ultra Electronics
 Vantage,none,Found a small jet
 Varda Space,Q108352354,
 Veeam Software,Q7918048,
 Watts Water,Q131806492,
 Wellmark,Q18394814,
 Winklevoss Capital,Q17145979,
-Woven,Woven by Toyota,Found a different company
+Woven,Q105653997,Woven by Toyota
 WSP,Q1333162,
 WTW,Q21189883,
 Zoom,Q17460900,Zoom Communications
