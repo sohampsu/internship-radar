@@ -13,7 +13,7 @@ _PAGES = tuple(
     for domain, pattern, page in (
         ("myworkdayjobs.com", r"^(?:/[a-z]{2}-[a-z]{2})?(/.+?)/(?:job|details)/", r"\1"),
         ("myworkdaysite.com", r"^(?:/[a-z]{2}-[a-z]{2})?(/.+?)/(?:job|details)/", r"\1"),
-        ("oraclecloud.com", r"^(/.*/sites/[^/]+)", r"\1"),
+        ("oraclecloud.com", r"^(/.*/sites/[^/]+)", r"\1/jobs"),
         ("icims.com", r"^/jobs/", "/jobs/search"),
         ("greenhouse.io", r"^(/(?!embed\b)[^/]+)", r"\1"),
         ("lever.co", r"^(/[^/]+)", r"\1"),

@@ -154,7 +154,7 @@ def test_it_counts_how_many_of_those_due_by_now_are_back(compare):
         ),
         (
             "https://abcd.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/12",
-            "https://abcd.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1",
+            "https://abcd.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs",
         ),
         ("https://careers-acorn.icims.com/jobs/12/job", "https://careers-acorn.icims.com/jobs/search"),
         ("https://job-boards.greenhouse.io/acorn/jobs/1", "https://job-boards.greenhouse.io/acorn"),
