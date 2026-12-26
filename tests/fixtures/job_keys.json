@@ -13,7 +13,10 @@
     {"why": "iCIMS", "key": "icims:careers-sig:10945", "links": ["https://careers-sig.icims.com/jobs/10945/job?mobile=true&needsRedirect=false", "https://careers-sig.icims.com/jobs/10945/summer-analyst/job"]},
     {"why": "Oracle", "key": "oracle:ejhp:2613523", "links": ["https://ejhp.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/job/2613523"]},
     {"why": "SmartRecruiters", "key": "smartrecruiters:744000127067659", "links": ["https://jobs.smartrecruiters.com/BoschGroup/744000127067659", "https://jobs.smartrecruiters.com/BoschGroup/744000127067659-software-intern"]},
-    {"why": "LinkedIn", "key": "linkedin:4489151744", "links": ["https://www.linkedin.com/jobs/view/4489151744/", "https://www.linkedin.com/jobs/view/software-intern-at-example-4489151744"]},
+    {"why": "LinkedIn", "key": "linkedin:4489151744", "links": ["https://www.linkedin.com/jobs/view/4489151744/", "https://www.linkedin.com/jobs/view/software-intern-at-example-4489151744", "https://www.linkedin.com/jobs/search/?currentJobId=4489151744&keywords=intern"]},
+    {"why": "Handshake, on its public page and a school's own", "key": "handshake:12345678", "links": ["https://app.joinhandshake.com/public/jobs/12345678", "https://psu.joinhandshake.com/stu/jobs/12345678?ref=email", "https://app.joinhandshake.com/job-search/12345678?page=1"]},
+    {"why": "Indeed keeps the job in the query", "key": "web:indeed.com/viewjob?jk=0a1b2c3d4e5f6a7b", "links": ["https://www.indeed.com/viewjob?jk=0a1b2c3d4e5f6a7b&from=serp"]},
+    {"why": "ADP keeps the job in the query", "key": "web:myjobs.adp.com/example/cx/job-details?reqid=5001217853306", "links": ["https://myjobs.adp.com/example/cx/job-details?reqId=5001217853306"]},
     {"why": "UltiPro keeps the job in the query", "key": "web:recruiting2.ultipro.com/mel1001mel/jobboard/d5ffce96/opportunitydetail?opportunityid=da1623df-5176", "links": ["https://recruiting2.ultipro.com/MEL1001MEL/JobBoard/d5ffce96/OpportunityDetail?opportunityId=da1623df-5176"]},
     {"why": "Company site, tracking removed", "key": "web:jobs.uhsinc.com/jobs/399372", "links": ["https://jobs.uhsinc.com/jobs/399372?icims=1&lang=en-us", "https://www.jobs.uhsinc.com/jobs/399372/?utm_source=x"]}
   ]

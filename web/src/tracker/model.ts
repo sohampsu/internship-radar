@@ -120,6 +120,8 @@ export function readPersonal(saved: unknown): Personal {
       .map((a) => ({
         ...newApplication({ company: a.company }),
         ...a,
+        // Worked out again, because the way job IDs are read has improved since some were saved.
+        key: a.link ? (jobKey(a.link) ?? undefined) : a.key,
         stage: Object.hasOwn(STAGES, a.stage) ? a.stage : 'applied',
       })),
     searches: (Array.isArray(data.searches) ? data.searches : [])

@@ -14,7 +14,13 @@ export type Route =
       /** One of those employers. */
       employer?: string
     }
-  | { view: 'tracker'; tab: TrackerTab; application?: string }
+  | {
+      view: 'tracker'
+      tab: TrackerTab
+      application?: string
+      /** What the save button found on a page, still as it came. */
+      save?: string
+    }
 
 /** Read the part of the address after the "#". Unknown values open the map. */
 export function parseHash(hash: string): Route {
@@ -24,6 +30,7 @@ export function parseHash(hash: string): Route {
   if (name === 'expected') return { view: 'explore', expected: true }
   if (name.startsWith('expected-'))
     return { view: 'explore', expected: true, employer: name.slice(9) }
+  if (name.startsWith('save?')) return { view: 'tracker', tab: 'due', save: name.slice(5) }
   const [page, application] = name.split('/')
   const tab = page === 'tracker' ? 'due' : TABS.find((t) => page === `tracker-${t}`)
   if (!tab) return { view: 'explore' }
@@ -32,6 +39,7 @@ export function parseHash(hash: string): Route {
 
 export function toHash(route: Route): string {
   if (route.view === 'tracker') {
+    if (route.save) return `#save?${route.save}`
     const page = route.tab === 'due' ? '#tracker' : `#tracker-${route.tab}`
     return route.application ? `${page}/${route.application}` : page
   }
@@ -48,12 +56,13 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', sync)
 }
 
-/** Go somewhere, so that the browser's Back button returns. */
-export function go(next: Route): void {
+/** Go somewhere, so that the browser's Back button returns, unless this place is finished with. */
+export function go(next: Route, { replace = false } = {}): void {
   const hash = toHash(next)
   if (hash !== location.hash) {
     try {
-      history.pushState(null, '', hash)
+      if (replace) history.replaceState(null, '', hash)
+      else history.pushState(null, '', hash)
     } catch {
       // Some embedded pages don't allow it. The view still changes.
     }

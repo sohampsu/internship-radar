@@ -18,8 +18,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
     launchOptions: {
       executablePath: process.env.CHROME_PATH,
-      // Test machines have no graphics card, so the map is drawn in software.
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      args: [
+        // Test machines have no graphics card, so the map is drawn in software.
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        // Nothing beyond this machine can be reached, so no test ever touches a real site.
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
+      ],
     },
   },
   projects: [

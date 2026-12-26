@@ -1,44 +1,52 @@
 import { useMemo, useState } from 'react'
 import type { RadarData } from '../data/types'
+import { Icon } from '../design/Icon'
 import { say } from '../design/Toast'
 import { search } from '../explore/state'
 import { companyFinder } from '../lib/companies'
 import { today } from '../lib/dates'
 import { findTown } from '../lib/places'
-import { fromLink } from './fromLink'
+import { useStore } from '../lib/store'
+import type { SavedPage } from '../save/page'
+import { fromLink, type Found } from './fromLink'
 import { sameJob } from './importSheet'
-import { addApplications, newApplication, personal, type Stage } from './model'
+import { addApplications, newApplication, personal, STAGES, type Stage } from './model'
+
+interface Props {
+  data: RadarData
+  /** What the save button found on a page, to check before it's added. */
+  page?: SavedPage
+  onDone: (id: string) => void
+}
 
 /** Add one application. A link fills in whatever the listings already know about it. */
-export function AddApplication({
-  data,
-  onDone,
-}: {
-  data: RadarData
-  onDone: (id: string) => void
-}) {
-  const [link, setLink] = useState('')
+export function AddApplication({ data, page, onDone }: Props) {
+  const { applications } = useStore(personal)
+  const [link, setLink] = useState(page?.link ?? '')
   const [typed, setTyped] = useState<{ company?: string; title?: string; place?: string }>({})
   const [stage, setStage] = useState<Stage>('saved')
   const [appliedOn, setAppliedOn] = useState(today())
 
   const found = useMemo(() => fromLink(link, data, search.get().start), [link, data])
-  const company = typed.company ?? found?.app.company ?? ''
-  const title = typed.title ?? found?.app.title ?? ''
-  const place = typed.place ?? found?.app.place ?? ''
+  // The listings know best, then the page itself, then a guess from the address.
+  const listed = found?.app.companyId ? found.app.company : undefined
+  const company = typed.company ?? listed ?? page?.company ?? found?.app.company ?? ''
+  const title = typed.title ?? found?.app.title ?? page?.title ?? ''
+  const place = typed.place ?? found?.app.place ?? page?.place ?? ''
+  const already = applications.find((app) => app.key && app.key === found?.app.key)
 
   const add = async () => {
-    const match =
-      typed.company === undefined && found
-        ? { id: found.app.companyId, name: company }
-        : { id: companyFinder(data.companies.values())(company)?.company.id, name: company }
+    const companyId =
+      company === listed
+        ? found?.app.companyId
+        : companyFinder(data.companies.values())(company)?.company.id
     const spot =
-      typed.place === undefined && found?.app.lat !== undefined
+      place === found?.app.place && found.app.lat !== undefined
         ? { lat: found.app.lat, lng: found.app.lng }
         : await findTown(place).catch(() => null)
     const app = newApplication({
-      company: match.name.trim(),
-      companyId: match.id,
+      company: company.trim(),
+      companyId,
       title: title.trim(),
       place: place.trim(),
       lat: spot?.lat,
@@ -46,6 +54,7 @@ export function AddApplication({
       link: found?.app.link,
       key: found?.app.key,
       foundOn: found?.app.foundOn,
+      notes: page?.notes,
       stage,
       appliedOn: stage === 'applied' ? appliedOn || undefined : undefined,
     })
@@ -68,12 +77,19 @@ export function AddApplication({
         void add()
       }}
     >
+      {already && (
+        <button type="button" className="notice whole" onClick={() => onDone(already.id)}>
+          <Icon name="check" size={18} />
+          <span>Already in your tracker as {STAGES[already.stage].toLowerCase()}. Open it</span>
+          <Icon name="down" size={16} />
+        </button>
+      )}
       <label className="line whole">
         <span className="label">Link to the posting</span>
         <input
           className="field"
           type="url"
-          autoFocus
+          data-focus={!page || undefined}
           placeholder="https://"
           value={link}
           onChange={(event) => setLink(event.target.value)}
@@ -81,11 +97,7 @@ export function AddApplication({
       </label>
       {link && (
         <p className="note whole" role="status">
-          {!found
-            ? 'Paste the whole address, starting with https.'
-            : found.listed
-              ? 'Found it in the listings and filled in the rest.'
-              : 'Not in the listings, so check the company and add the role.'}
+          {whatHappened(found, page, company)}
         </p>
       )}
       <label className="line">
@@ -93,6 +105,7 @@ export function AddApplication({
         <input
           className="field"
           required
+          data-focus={Boolean(page && !company) || undefined}
           value={company}
           onChange={(event) => setTyped({ ...typed, company: event.target.value })}
         />
@@ -140,11 +153,28 @@ export function AddApplication({
           />
         </label>
       )}
+      {page?.notes && (
+        <p className="note whole">The text you selected on the page will be saved as a note.</p>
+      )}
       <div className="actions whole">
-        <button type="submit" className="btn main" disabled={!company.trim()}>
+        <button
+          type="submit"
+          className="btn main"
+          data-focus={Boolean(page && company) || undefined}
+          disabled={!company.trim()}
+        >
           Add application
         </button>
       </div>
     </form>
   )
+}
+
+function whatHappened(found: Found | null, page: SavedPage | undefined, company: string): string {
+  if (!found) return 'Paste the whole address, starting with https.'
+  if (found.listed) return 'Found it in the listings and filled in the rest.'
+  if (!page) return 'Not in the listings, so check the company and add the role.'
+  return company
+    ? 'Filled in from the page. Check it, then add it.'
+    : "The page doesn't say who the employer is, so add that yourself."
 }

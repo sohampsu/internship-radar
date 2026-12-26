@@ -49,6 +49,21 @@ for (const theme of ['light', 'dark'] as const) {
       await check(page)
     })
 
+    test('the save button and what it opens are readable @phone', async ({ page }) => {
+      await start(page, '/#tracker')
+      await page.getByRole('button', { name: 'add a save button to your browser' }).click()
+      await check(page)
+      const link = encodeURIComponent('https://careers.example.com/jobs/1')
+      await page.goto(`/#save?u=${link}&r=Data+Intern&c=Acorn+Labs&p=Exton,+PA&n=By+Friday`)
+      await expect(page.getByRole('dialog', { name: 'Save this job' })).toBeVisible()
+      await check(page)
+      await page.locator('dialog button[type=submit]').click()
+      await expect(page.getByText('Added Acorn Labs')).toBeVisible()
+      await page.goto(`/#save?u=${link}`)
+      await expect(page.getByRole('button', { name: /Already in your tracker/ })).toBeVisible()
+      await check(page)
+    })
+
     test('every tracker view is readable @phone', async ({ page }) => {
       await start(page, '/#tracker')
       await check(page)

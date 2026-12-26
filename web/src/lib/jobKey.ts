@@ -11,9 +11,14 @@ const ID_PARAMS = [
   'job',
   'jid',
   'req',
+  'reqid',
   'rid',
   'showjob',
   'requisitionid',
+  'career_job_req_id',
+  'joblistingid',
+  'jk',
+  'id',
 ]
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 const WORKDAY_REQ = /_([A-Za-z]{0,10}[-_ ]?\d[\w-]*)$/
@@ -65,8 +70,12 @@ export function jobKey(link: string): string | null {
   if (oracle) return `oracle:${host.split('.')[0]}:${oracle.toLowerCase()}`
   const smart = host.endsWith('smartrecruiters.com') && find(/\/(\d{9,})/)
   if (smart) return `smartrecruiters:${smart}`
-  const linkedin = host.endsWith('linkedin.com') && find(/\/view\/(?:.*-)?(\d{6,})/)
+  // Its search page names the job that's open beside the results.
+  const linkedin =
+    host.endsWith('linkedin.com') && (find(/\/view\/(?:.*-)?(\d{6,})/) ?? query.get('currentjobid'))
   if (linkedin) return `linkedin:${linkedin}`
+  const handshake = host.endsWith('joinhandshake.com') && find(/\/job[a-z-]*\/(\d{5,})/)
+  if (handshake) return `handshake:${handshake}`
 
   const where = path.replace(FORM_SUFFIX, '').replace(/\/+$/, '').toLowerCase()
   const ids = ID_PARAMS.filter((k) => query.has(k)).map(

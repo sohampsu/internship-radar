@@ -27,7 +27,7 @@ NOISE_PARAMS = {
     "src",
     "trk",
 }
-# Query parameters that name the job itself.
+# Query parameters that name the job itself. Two jobs are only told apart by one that's here.
 ID_PARAMS = (
     "opportunityid",
     "jobid",
@@ -35,9 +35,14 @@ ID_PARAMS = (
     "job",
     "jid",
     "req",
+    "reqid",
     "rid",
     "showjob",
     "requisitionid",
+    "career_job_req_id",
+    "joblistingid",
+    "jk",
+    "id",
 )
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
@@ -116,8 +121,13 @@ def job_key(url: str) -> str:
         return f"oracle:{host.split('.')[0]}:{match[1].lower()}"
     if host.endswith("smartrecruiters.com") and (match := re.search(r"/(\d{9,})", path)):
         return f"smartrecruiters:{match[1]}"
-    if host.endswith("linkedin.com") and (match := re.search(r"/view/(?:.*-)?(\d{6,})", path)):
-        return f"linkedin:{match[1]}"
+    if host.endswith("linkedin.com"):
+        # Its search page names the job that's open beside the results.
+        match = re.search(r"/view/(?:.*-)?(\d{6,})", path)
+        if job := match[1] if match else query.get("currentjobid"):
+            return f"linkedin:{job}"
+    if host.endswith("joinhandshake.com") and (match := re.search(r"/job[a-z-]*/(\d{5,})", path)):
+        return f"handshake:{match[1]}"
 
     where = _FORM_SUFFIX.sub("", path).rstrip("/").lower()
     ids = [f"{k}={query[k].lower()}" for k in ID_PARAMS if k in query]

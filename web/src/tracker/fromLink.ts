@@ -1,5 +1,6 @@
 import type { Company, RadarData } from '../data/types'
 import { jobKey, safeLink } from '../lib/jobKey'
+import { jobSite } from '../lib/jobSites'
 import { nearestTo } from '../lib/filters'
 import type { Start } from '../lib/places'
 import { newApplication, type Application } from './model'
@@ -19,6 +20,7 @@ export function employerIn(link: string): string | null {
   } catch {
     return null
   }
+  if (jobSite(link)) return null
   const host = url.hostname.toLowerCase().replace(/^www\./, '')
   if (NAME_IN_PATH.test(host) && !NAME_IN_HOST.test(host)) {
     const name = url.pathname.split('/').find((part) => part && part !== 'embed')
@@ -75,8 +77,9 @@ export function fromLink(text: string, data: RadarData, start: Start): Found | n
       },
     }
   }
+  const foundOn = jobSite(link)
   const name = employerIn(link)
-  if (!name) return { listed: false, app: { company: '', link, key } }
+  if (!name) return { listed: false, app: { company: '', link, key, foundOn } }
   const company = employers(data).get(name)
   return {
     listed: false,

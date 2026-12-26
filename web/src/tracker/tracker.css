@@ -78,6 +78,9 @@
 .start .actions {
   margin: 24px 0 18px;
 }
+.start .actions + p {
+  margin-bottom: 14px;
+}
 .start .note {
   font-size: 14px;
 }
@@ -776,6 +779,39 @@ dialog::backdrop {
   justify-content: space-between;
   margin: 0 -8px 10px 0;
 }
+.dialog-end {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.save-setup {
+  display: grid;
+  gap: 20px;
+}
+.save-setup h3 {
+  margin-bottom: 5px;
+  font-size: 16px;
+}
+.save-setup .notice {
+  margin: 0;
+}
+.save-setup ol {
+  display: grid;
+  gap: 5px;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.save-setup textarea {
+  margin-top: 8px;
+}
+/* Picked up and carried, so it looks like something that comes away. */
+.save-button {
+  margin-top: 12px;
+  border-style: dashed;
+  border-color: var(--cobalt);
+  color: var(--cobalt);
+  cursor: grab;
+}
 .dialog-body h2 {
   font-size: 22px;
 }
@@ -849,13 +885,13 @@ dialog::backdrop {
     gap: 8px;
     padding: 8px 12px;
   }
-  .tabs {
+  .tracker-bar .tabs {
     order: 2;
     width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .tabs a {
+  .tracker-bar .tabs a {
     padding: 8px 11px;
   }
   .tracker-tools {

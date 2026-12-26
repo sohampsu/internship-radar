@@ -7,6 +7,9 @@ import { expectedListDots } from '../map/features'
 import type { Personal } from '../tracker/model'
 import { appliedTo } from '../tracker/reminders'
 
+/** Kept between visits to this screen, so coming back from the tracker shows it at once. */
+let loaded: ExpectedData | null = null
+
 /** Everything the "not open yet" list and its map need. It loads after the openings and the map. */
 export function useExpected(
   search: Search,
@@ -14,13 +17,17 @@ export function useExpected(
   { applications }: Personal,
   waiting: boolean,
 ) {
-  const [data, setData] = useState<ExpectedData | null>(null)
+  const [data, setData] = useState(loaded)
   const [failed, setFailed] = useState(false)
   const load = useCallback(() => {
     setFailed(false)
-    loadExpected().then(setData, () => setFailed(true))
+    loadExpected().then(
+      (data) => setData((loaded = data)),
+      () => setFailed(true),
+    )
   }, [])
   useEffect(() => {
+    if (loaded) return
     const timer = setTimeout(load, waiting ? 0 : 1500)
     return () => clearTimeout(timer)
   }, [load, waiting])

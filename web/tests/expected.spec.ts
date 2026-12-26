@@ -13,9 +13,9 @@ for (const { company, places: at, listed } of file.openings)
   if (at.some((id) => miles(HOME, towns.get(id)!) <= 30))
     firstDays.set(company, [firstDays.get(company) ?? '9999', listed].sort()[0]!)
 
-const today = new Date()
-const lastYear = `${today.getFullYear() - 1}${today.toISOString().slice(4, 10)}`
-const ahead = [...firstDays].filter(([, day]) => day > lastYear)
+// The pinned list is from December, so these always run on the day after Christmas.
+test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-26T12:00:00-05:00')))
+const ahead = [...firstDays].filter(([, day]) => day > '2025-12-26')
 const tab = (page: Page) => page.getByRole('link', { name: `${firstDays.size} not open yet` })
 
 /** Every employer in the list, by scrolling through it. */

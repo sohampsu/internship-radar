@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { loadClosed } from '../data/load'
 import type { RadarData } from '../data/types'
 import { Icon } from '../design/Icon'
@@ -7,6 +7,8 @@ import { say } from '../design/Toast'
 import { daysBetween, shortDate, today } from '../lib/dates'
 import { follow, go, type TrackerTab } from '../lib/route'
 import { useStore } from '../lib/store'
+import { readPage } from '../save/page'
+import { SaveButtonSetup } from '../save/SaveButtonSetup'
 import { AddApplication } from './AddApplication'
 import { ApplicationPanel } from './ApplicationPanel'
 import { ApplicationTable } from './ApplicationTable'
@@ -34,11 +36,14 @@ interface Props {
   data: RadarData
   tab: TrackerTab
   application?: string
+  /** What the save button found on a page, still as it came. */
+  save?: string
 }
 
-export default function Tracker({ data, tab, application }: Props) {
+export default function Tracker({ data, tab, application, save }: Props) {
   const saved = useStore(personal)
-  const [dialog, setDialog] = useState<'add' | 'import' | null>(null)
+  const [dialog, setDialog] = useState<'add' | 'import' | 'button' | null>(null)
+  const page = useMemo(() => (save ? readPage(save) : null), [save])
   const [closed, setClosed] = useState<Map<string, number>>(new Map())
   useEffect(() => void loadClosed().then(setClosed), [])
 
@@ -90,7 +95,11 @@ export default function Tracker({ data, tab, application }: Props) {
               {views[tab]()}
             </>
           ) : (
-            <Welcome onImport={() => setDialog('import')} onAdd={() => setDialog('add')} />
+            <Welcome
+              onImport={() => setDialog('import')}
+              onAdd={() => setDialog('add')}
+              onSaveButton={() => setDialog('button')}
+            />
           )}
         </div>
         {shown && (
@@ -104,6 +113,19 @@ export default function Tracker({ data, tab, application }: Props) {
         )}
       </div>
 
+      {page && (
+        <Dialog
+          key={save}
+          label="Save this job"
+          onClose={() => go({ view: 'tracker', tab }, { replace: true })}
+        >
+          <AddApplication
+            data={data}
+            page={page}
+            onDone={(id) => go({ view: 'tracker', tab, application: id }, { replace: true })}
+          />
+        </Dialog>
+      )}
       {dialog === 'add' && (
         <Dialog label="Add an application" onClose={() => setDialog(null)}>
           <AddApplication
@@ -113,6 +135,18 @@ export default function Tracker({ data, tab, application }: Props) {
               open(id)
             }}
           />
+          <p className="note dialog-end">
+            To save jobs from other sites as you find them,{' '}
+            <button type="button" className="link" onClick={() => setDialog('button')}>
+              add a save button to your browser
+            </button>
+            .
+          </p>
+        </Dialog>
+      )}
+      {dialog === 'button' && (
+        <Dialog label="Save jobs from any site" onClose={() => setDialog(null)}>
+          <SaveButtonSetup />
         </Dialog>
       )}
       {dialog === 'import' && (
@@ -124,7 +158,13 @@ export default function Tracker({ data, tab, application }: Props) {
   )
 }
 
-function Welcome({ onImport, onAdd }: { onImport: () => void; onAdd: () => void }) {
+interface WelcomeProps {
+  onImport: () => void
+  onAdd: () => void
+  onSaveButton: () => void
+}
+
+function Welcome({ onImport, onAdd, onSaveButton }: WelcomeProps) {
   return (
     <div className="start">
       <h1>Keep track of where you've applied</h1>
@@ -140,6 +180,13 @@ function Welcome({ onImport, onAdd }: { onImport: () => void; onAdd: () => void 
           Add one application
         </button>
       </div>
+      <p>
+        You can also{' '}
+        <button type="button" className="link" onClick={onSaveButton}>
+          add a save button to your browser
+        </button>{' '}
+        and save jobs from other sites as you find them.
+      </p>
       <p className="note">
         Your applications are saved in this browser and nowhere else. Nobody else can see them.
       </p>
@@ -230,6 +277,7 @@ function Dialog({
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
+    dialog?.querySelector<HTMLElement>('[data-focus]')?.focus()
     return () => dialog?.close()
   }, [])
   return (

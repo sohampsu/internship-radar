@@ -45,7 +45,12 @@ export function App() {
           <Explore data={data} route={route} />
         ) : (
           <Suspense fallback={<p className="page-note">Opening your tracker</p>}>
-            <Tracker data={data} tab={route.tab} application={route.application} />
+            <Tracker
+              data={data}
+              tab={route.tab}
+              application={route.application}
+              save={route.save}
+            />
           </Suspense>
         )}
       </main>

@@ -36,8 +36,8 @@ RECENT_SIZES = ROOT / ".cache" / "company_sizes_recent.csv"
 PINS = ROOT / "reference" / "company_pins.csv"
 TRIED = ROOT / ".cache" / "companies_tried.json"
 TRY_AGAIN_AFTER = 30 * 86_400
-# Looking one company up takes about a second. The daily job leaves the rest for tomorrow.
-MOST_IN_A_DAY = 500
+# Looking one company up takes one or two seconds. The daily job leaves the rest for tomorrow.
+MOST_IN_A_DAY = 300
 
 
 def _previous_count(path: Path | None) -> int | None:

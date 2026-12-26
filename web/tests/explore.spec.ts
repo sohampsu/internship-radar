@@ -18,6 +18,7 @@ for (const range of [15, 30, 100]) {
 
 test('rows start with the nearest and show the right distance', async ({ page }) => {
   await start(page)
+  await expect(page.locator('.row').first()).toBeVisible()
   const shown = await page.locator('.row .miles b').allTextContents()
   const byDistance = postings
     .filter(openToBachelors)
@@ -252,17 +253,22 @@ test('openings that never name their season say so, and can be left out @phone',
   await expect(page.getByText("The title doesn't say.")).toHaveCount(0)
 })
 
-test('visiting the tracker changes nothing here, though it brings its own styles', async ({
+test('visiting the tracker changes nothing here, though it brings its own styles @phone', async ({
   page,
 }) => {
-  const layout = () =>
-    page.locator('.bar *, .sheet .search *, .list-head *, .panel *').evaluateAll((parts) =>
+  const layout = async () => {
+    // On a phone the list keeps its place under the panel, so measure from the same one.
+    await page.locator('.sheet').evaluate((sheet) => sheet.scrollTo(0, 0))
+    return page.locator('.bar *, .sheet .search *, .list-head *, .panel *').evaluateAll((parts) =>
       parts.map((part) => {
         const { x, y, width, height } = part.getBoundingClientRect()
         return `${part.tagName} ${[x, y, width, height].map(Math.round).join(' ')}`
       }),
     )
+  }
   await start(page)
+  // The second tab gets wider once its count is in.
+  await expect(page.getByRole('link', { name: /^\d+ not open yet/ })).toBeVisible()
   await page.locator('.row h3 button').first().click()
   await expect(page.getByRole('link', { name: 'View posting' })).toBeVisible()
   await page.waitForTimeout(400)

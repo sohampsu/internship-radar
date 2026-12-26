@@ -29,7 +29,7 @@ const pretend = [
     'Boston, MA',
     'Online assessment',
     day(-20),
-    'Coding assessment still to finish',
+    'Coding test not finished yet',
   ],
   ['Proseware', 'Software Engineer Intern', 'Princeton, NJ', 'Online assessment', day(-17)],
   ['Trey Research', 'Robotics Software Intern', 'Pittsburgh, PA', 'Offer', day(-52)],

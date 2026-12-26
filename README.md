@@ -22,6 +22,8 @@ and how big the company is, and a private tracker keeps up with what you've appl
 **Track applications**
 
 - Bring in a spreadsheet you already keep. The app says what it made of every row first.
+- Add a save button to your browser. Press it on a job's page anywhere, and the job opens in the
+  tracker with the company, role and place filled in for you to check.
 - See what's due, with a reminder to follow up when an employer goes quiet.
 - Work from a board, a table or a map, and see which kinds of company answer.
 - Save interview dates to your calendar, and save a full copy of everything.
@@ -36,8 +38,12 @@ There is no account and no server. The tracker saves to your browser, and the ap
 own files and map pictures. A [test](web/tests/tracker.spec.ts) checks every request the page makes
 for that.
 
-It also means that clearing your browser's data clears the tracker. Use **Import and export**, then
-**Save a full copy**, now and then.
+The save button works the same way. It reads the page you press it on and hands what it found to the
+app after the `#` in the address, which browsers never send to a server. On LinkedIn, Handshake,
+Indeed, Glassdoor and ZipRecruiter it takes the page's address and title and nothing else.
+
+Keeping everything in the browser also means that clearing its data clears the tracker. Use **Import
+and export**, then **Save a full copy**, now and then.
 
 ## Run it yourself
 
