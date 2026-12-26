@@ -82,6 +82,9 @@ published. The last good version stays up, and says how old it is.
 1. In the repository's settings, open **Pages** and set the source to **GitHub Actions**.
 2. In the **Actions** tab, run **Daily update**.
 
+The save button opens whichever copy of the app it was made in, so add it to your browser from the
+online one.
+
 Until step 1 is done the update builds the site but publishes nothing. GitHub pauses scheduled runs in
 a public repository after 60 days without activity. The Actions tab has a button to resume them.
 
