@@ -16,10 +16,11 @@ file still makes sense.
 
 ## Company facts
 
-`company_sizes.csv` is written by the **Company sizes** workflow, which looks every company up and
-saves the result to the `company-sizes` branch. Read the changes there before merging them. Between
-those runs, the daily update looks up companies that are new to the list, and only believes a match
-when the company's own website agrees.
+`company_sizes.csv` is written by the **Company sizes** workflow, which looks companies up and saves
+the result to the `company-sizes` branch. It can add the ones that are missing, redo the pinned ones,
+or start over with all of them. Read the changes there before merging them. Between those runs, the
+daily update looks up a few hundred missing companies at a time, and only believes a match when the
+company's own website agrees.
 
 The headcount is the newest one on Wikipedia or Wikidata. One that is more than four years old is
 left out unless the company is very large. "500+" is stored as 501, so that it lands in the 501 to

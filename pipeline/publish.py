@@ -7,6 +7,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from pipeline.expected import Expected
 from pipeline.label import rules_for_app
 from pipeline.models import Company, Dropped, Place, Posting
 from pipeline.place import Gazetteer, fold
@@ -65,6 +66,35 @@ def write_data(
         "closed.json": _write(out / "closed.json", dict(sorted(closed.items()))),
         "status.json": _write(out / "status.json", status),
     }
+
+
+def write_expected(out: Path, expected: Expected | None, companies: list[Company]) -> int:
+    """Write the employers that haven't opened yet. The app only loads this when it's needed."""
+    path = out / "expected.json"
+    if expected is None:
+        path.unlink(missing_ok=True)
+        return 0
+    return _write(
+        path,
+        {
+            "due": expected.due,
+            "back": expected.back,
+            "companies": [
+                _slim(c.model_dump(mode="json") | {"page": expected.page(c.id)}) for c in companies
+            ],
+            "places": [_slim(p.model_dump(mode="json")) for p in expected.places.values()],
+            "openings": [
+                {
+                    "title": o.title,
+                    "company": o.company_id,
+                    "places": o.place_ids,
+                    "roles": [r.value for r in o.roles],
+                    "listed": o.listed_on.isoformat(),
+                }
+                for o in expected.openings
+            ],
+        },
+    )
 
 
 def write_role_words(out: Path) -> None:

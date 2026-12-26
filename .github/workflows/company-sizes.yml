@@ -8,8 +8,8 @@ on:
       companies:
         description: Which companies
         type: choice
-        options: [all, pinned]
-        default: all
+        options: [missing, pinned, all]
+        default: missing
       frozen:
         description: Use the pinned December 22 list
         type: boolean
@@ -21,7 +21,7 @@ permissions:
 jobs:
   look-up:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -33,7 +33,7 @@ jobs:
       - run: >
           python -m pipeline sizes
           ${{ inputs.frozen && '--frozen' || '' }}
-          ${{ inputs.companies == 'pinned' && '--pinned' || '' }}
+          ${{ inputs.companies != 'all' && format('--only {0}', inputs.companies) || '' }}
       - name: Save the result to a branch
         run: |
           git config user.name "Soham Petkar"

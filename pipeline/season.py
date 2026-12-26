@@ -14,6 +14,7 @@ from pipeline.label import roles_for
 from pipeline.models import Role
 
 TERM = "Summer 2027"
+LAST_TERM = "Summer 2026"
 # Older openings with no year in the title are most likely for a season that has passed.
 OPENED = int(datetime.fromisoformat("2026-08-01T00:00:00+00:00").timestamp())
 

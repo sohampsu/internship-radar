@@ -6,6 +6,7 @@ stand for several raw rows, so nothing is lost when repeats are merged.
 
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
@@ -96,6 +97,16 @@ class Company(BaseModel):
     website: str | None = None
     size_source: str | None = None
     size_source_url: str | None = None
+
+
+class PastOpening(BaseModel):
+    """An internship from last season, with the towns its employer hasn't come back to yet."""
+
+    company_id: str
+    title: str
+    place_ids: list[str]
+    roles: list[Role]
+    listed_on: date
 
 
 class Dropped(BaseModel):

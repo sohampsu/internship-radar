@@ -7,6 +7,7 @@ reference/location_fixes.csv. Anything still unknown is reported, not approximat
 from __future__ import annotations
 
 import csv
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -114,6 +115,13 @@ COUNTRY_NAMES = {
     "uae": "United Arab Emirates",
     "netherlands": "The Netherlands",
 }
+
+
+def miles_between(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Distance in a straight line."""
+    a, b, c, d = map(math.radians, (lat1, lng1, lat2, lng2))
+    h = math.sin((c - a) / 2) ** 2 + math.cos(a) * math.cos(c) * math.sin((d - b) / 2) ** 2
+    return 7917.5 * math.asin(math.sqrt(h))
 
 
 def fold(text: str) -> str:

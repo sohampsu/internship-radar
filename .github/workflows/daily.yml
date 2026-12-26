@@ -51,7 +51,7 @@ jobs:
       - name: Look up companies that are new to the list
         continue-on-error: true
         timeout-minutes: 20
-        run: python -m pipeline sizes --new-only
+        run: python -m pipeline sizes --only new
 
       - name: Build and check the data
         run: >

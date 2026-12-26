@@ -8,19 +8,26 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 import httpx
 
 from pipeline.models import Place, RawPosting
-from pipeline.season import TERM, is_tech_internship, is_this_season, terms_for
+from pipeline.season import LAST_TERM, TERM, is_tech_internship, is_this_season, terms_for
 
 REPO = "https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships"
 FILE = ".github/scripts/listings.json"
 
-# The exact version the acceptance checks run on, so their results never drift.
+# The list as it stood on December 22, 2026. The acceptance checks run on it, so their results
+# never drift.
 FROZEN_COMMIT = "47c1744a810156085bc4900e7a0697830cf87592"
 FROZEN_SHA256 = "9c5c69931d963313504a927534c9a5c7f77094ba99b21c58fd08e4f6260611eb"
+# And on April 26, 2026. The list only keeps eight months of openings, so it takes both of these
+# to see last season, from August 30, 2025.
+LAST_SPRING_COMMIT = "2817343020324d26074e4ce86cc5a2440c72fd07"
+LAST_SPRING_SHA256 = "daa8e438461d6e07859f37d8766a1d470c04acdbbea452c75ad271ed2f3de040"
+LAST_SEASON_ENDED = int(datetime.fromisoformat("2026-07-01T00:00:00+00:00").timestamp())
 
 
 def download(commit: str = "dev", cache: Path | None = None, sha256: str | None = None) -> bytes:
@@ -72,5 +79,18 @@ def this_season(rows: list[RawPosting], find: Callable[[str], list[Place]]) -> l
     return kept
 
 
+def last_season(rows: list[RawPosting]) -> list[RawPosting]:
+    """The rows for Summer 2026, open or closed."""
+    return [r for r in rows if LAST_TERM in r.terms and r.posted_at < LAST_SEASON_ENDED]
+
+
+def _pinned(commit: str, sha256: str, cache_dir: Path) -> bytes:
+    return download(commit, cache_dir / f"simplify-{commit[:10]}.json", sha256)
+
+
 def frozen(cache_dir: Path) -> bytes:
-    return download(FROZEN_COMMIT, cache_dir / f"simplify-{FROZEN_COMMIT[:10]}.json", FROZEN_SHA256)
+    return _pinned(FROZEN_COMMIT, FROZEN_SHA256, cache_dir)
+
+
+def last_spring(cache_dir: Path) -> bytes:
+    return _pinned(LAST_SPRING_COMMIT, LAST_SPRING_SHA256, cache_dir)

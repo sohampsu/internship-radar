@@ -13,17 +13,20 @@ import httpx
 
 from pipeline.build import build
 from pipeline.clean import company_id, job_key
+from pipeline.expected import Expected, find_expected
 from pipeline.merge import merge
 from pipeline.models import RawPosting
 from pipeline.place import Gazetteer
 from pipeline.publish import (
     write_data,
+    write_expected,
     write_local,
     write_report,
     write_role_words,
     write_search,
 )
 from pipeline.season import TERM
+from pipeline.size import load_companies
 from pipeline.sources import boards, local, simplify, wikidata
 
 ROOT = Path(__file__).parent.parent
@@ -33,6 +36,8 @@ RECENT_SIZES = ROOT / ".cache" / "company_sizes_recent.csv"
 PINS = ROOT / "reference" / "company_pins.csv"
 TRIED = ROOT / ".cache" / "companies_tried.json"
 TRY_AGAIN_AFTER = 30 * 86_400
+# Looking one company up takes about a second. The daily job leaves the rest for tomorrow.
+MOST_IN_A_DAY = 500
 
 
 def _previous_count(path: Path | None) -> int | None:
@@ -69,6 +74,24 @@ def read_boards(
         "failed": len(read.failed),
         "closed": closed,
     }
+
+
+def compare_seasons(rows: list[RawPosting], gazetteer: Gazetteer) -> Expected | None:
+    """Find who hasn't opened yet. Without last season's list there's nothing to compare."""
+    try:
+        spring = simplify.read(simplify.last_spring(ROOT / ".cache"))
+        december = simplify.read(simplify.frozen(ROOT / ".cache"))
+    except (httpx.HTTPError, ValueError) as error:
+        print(f"last season's list couldn't be read ({error})")
+        return None
+    # The list drops openings after eight months, so this season's early ones are added back.
+    this = rows + simplify.this_season(december, gazetteer.find)
+    expected = find_expected(simplify.last_season(spring + december), this, gazetteer.find)
+    print(
+        f"{len(expected.names)} employers haven't come back to a town they listed in last season. "
+        f"{expected.back} of the {expected.due} returns due by now have happened"
+    )
+    return expected
 
 
 def run_build(args: argparse.Namespace) -> int:
@@ -108,6 +131,9 @@ def run_build(args: argparse.Namespace) -> int:
     sizes = write_data(
         args.out, done.postings, done.companies, done.places, done.closed, done.status
     )
+    expected = compare_seasons(rows, gazetteer)
+    facts = load_companies(list(expected.names.values()), recent=RECENT_SIZES) if expected else []
+    sizes["expected.json"] = write_expected(args.out, expected, facts)
     write_role_words(args.out)
     write_local(args.out, local.to_check_by_hand(employers, gazetteer.find))
     towns = write_search(args.out, gazetteer)
@@ -138,26 +164,34 @@ def run_sizes(args: argparse.Namespace) -> int:
     """Look companies up. Everything goes to the reviewed table, or only new ones to a cache."""
     raw = simplify.frozen(ROOT / ".cache") if args.frozen else simplify.download()
     gazetteer = Gazetteer()
-    openings, _, _ = merge(simplify.this_season(simplify.read(raw), gazetteer.find))
+    season = simplify.this_season(simplify.read(raw), gazetteer.find)
     links: dict[str, list[str]] = {}
-    for opening in openings:
+    for opening in merge(season)[0]:
         links.setdefault(opening.company, []).extend(opening.links)
+    if expected := compare_seasons(season, gazetteer):
+        for company, name in expected.names.items():
+            links.setdefault(name, []).extend(expected.links[company])
+
     with PINS.open(encoding="utf-8", newline="") as f:
         by_id = {company_id(row["company"]): row["wikidata"] for row in csv.DictReader(f)}
-    pins = {name: by_id[company_id(name)] for name in links if company_id(name) in by_id}
-    if args.pinned:
-        links = {name: links[name] for name in pins}
-    elif args.new_only:
+    reviewed = _names_in(SIZES)
+    if args.only == "pinned":
+        links = {name: found for name, found in links.items() if company_id(name) in by_id}
+    elif args.only == "missing":
+        links = {name: found for name, found in links.items() if company_id(name) not in reviewed}
+    elif args.only == "new":
         # Most companies have no record, so one that wasn't found isn't looked for every day.
         tried = json.loads(TRIED.read_text(encoding="utf-8")) if TRIED.exists() else {}
         tried = {name: at for name, at in tried.items() if at > time.time() - TRY_AGAIN_AFTER}
-        known = _names_in(SIZES) | by_id.keys() | tried.keys()
-        links = {name: found for name, found in links.items() if company_id(name) not in known}
+        known = reviewed | by_id.keys() | tried.keys()
+        new = [name for name in links if company_id(name) not in known]
+        links = {name: links[name] for name in new[:MOST_IN_A_DAY]}
+    pins = {name: by_id[company_id(name)] for name in links if company_id(name) in by_id}
 
     rows, review, candidates = wikidata.look_up(
         links, gazetteer.nearest_us_city, pins=pins, us_city_in=gazetteer.us_city_in
     )
-    if args.new_only:
+    if args.only == "new":
         # Nobody has read these yet, so only the strongest evidence counts.
         rows = [row for row in rows if row["matched_by"] == "website"]
         fresh = {company_id(row["company"]): row for row in rows}
@@ -169,8 +203,8 @@ def run_sizes(args: argparse.Namespace) -> int:
         TRIED.parent.mkdir(parents=True, exist_ok=True)
         tried |= {company_id(name): int(time.time()) for name in links}
         TRIED.write_text(json.dumps(tried, indent=0), encoding="utf-8")
-    elif args.pinned:
-        done = {company_id(name) for name in pins}
+    elif args.only:
+        done = {company_id(name) for name in links}
         with SIZES.open(encoding="utf-8", newline="") as f:
             kept = [row for row in csv.DictReader(f) if company_id(row["company"]) not in done]
         _write_rows(SIZES, sorted(kept + rows, key=lambda row: row["company"].lower()))
@@ -203,14 +237,11 @@ def main(argv: list[str] | None = None) -> int:
     s = commands.add_parser("sizes", help="look up company size, headquarters and industry")
     s.add_argument("--frozen", action="store_true", help="use the pinned December 22 list")
     s.add_argument(
-        "--new-only",
-        action="store_true",
-        help="only companies missing from reference/company_sizes.csv",
-    )
-    s.add_argument(
-        "--pinned",
-        action="store_true",
-        help="only the companies in reference/company_pins.csv, updating their rows",
+        "--only",
+        choices=["missing", "pinned", "new"],
+        help="missing: companies with no row in reference/company_sizes.csv. "
+        "pinned: the ones in reference/company_pins.csv. "
+        "new: what the daily job does, a few missing ones at a time, kept in .cache",
     )
     s.set_defaults(run=run_sizes)
     args = parser.parse_args(argv)
