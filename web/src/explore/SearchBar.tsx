@@ -175,15 +175,24 @@ const Toggle = ({ label, on, onChange }: ToggleProps) => (
   </button>
 )
 
-export function Filters({ search, hasApplied }: { search: Search; hasApplied: boolean }) {
-  const count = activeFilters(search)
+interface FiltersProps {
+  search: Search
+  hasApplied: boolean
+  /** Showing who hasn't opened yet, which only the role and company size apply to. */
+  waiting: boolean
+}
+
+export function Filters({ search, hasApplied, waiting }: FiltersProps) {
+  const count = waiting ? search.roles.length + search.sizes.length : activeFilters(search)
   return (
     <div className="filters" role="group" aria-label="Filters">
       <Many<Role>
         label="Role"
         value={search.roles}
         names={(r) => ROLES[r]}
-        options={(Object.keys(ROLES) as Role[]).map((r) => [r, ROLES[r]])}
+        options={(Object.keys(ROLES) as Role[])
+          .filter((r) => !waiting || r !== 'other')
+          .map((r) => [r, ROLES[r]])}
         onChange={(roles) => change({ roles })}
       />
       <Many<SizeGroup>
@@ -200,6 +209,36 @@ export function Filters({ search, hasApplied }: { search: Search; hasApplied: bo
         ])}
         onChange={(sizes) => change({ sizes })}
       />
+      {!waiting && <OpeningFilters search={search} hasApplied={hasApplied} />}
+      {count > 0 && (
+        <button
+          type="button"
+          className="link clear"
+          onClick={() =>
+            change({
+              roles: [],
+              sizes: [],
+              ...(!waiting && {
+                modes: [],
+                days: null,
+                degree: null,
+                hideApplied: false,
+                statedOnly: false,
+              }),
+            })
+          }
+        >
+          Clear filters
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Filters on what a posting says, which only makes sense for one that's open. */
+function OpeningFilters({ search, hasApplied }: { search: Search; hasApplied: boolean }) {
+  return (
+    <>
       <Many<WorkMode | 'unstated'>
         label="Work mode"
         value={search.modes}
@@ -231,26 +270,7 @@ export function Filters({ search, hasApplied }: { search: Search; hasApplied: bo
           onChange={(hideApplied) => change({ hideApplied })}
         />
       )}
-      {count > 0 && (
-        <button
-          type="button"
-          className="link clear"
-          onClick={() =>
-            change({
-              roles: [],
-              sizes: [],
-              modes: [],
-              days: null,
-              degree: null,
-              hideApplied: false,
-              statedOnly: false,
-            })
-          }
-        >
-          Clear filters
-        </button>
-      )}
-    </div>
+    </>
   )
 }
 

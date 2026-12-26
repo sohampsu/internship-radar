@@ -162,6 +162,12 @@
   border: 3px solid var(--amber);
   background: var(--cobalt);
 }
+.key-dot.expected {
+  border: 2.5px solid var(--cobalt);
+}
+.key-dot.reminder {
+  border: 3px solid var(--amber);
+}
 .key-dot.far {
   width: 8px;
   height: 8px;

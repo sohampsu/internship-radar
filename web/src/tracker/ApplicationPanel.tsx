@@ -4,6 +4,7 @@ import { Icon } from '../design/Icon'
 import { say } from '../design/Toast'
 import { ago, shortDate, today } from '../lib/dates'
 import { jobKey, safeLink } from '../lib/jobKey'
+import { plural } from '../lib/labels'
 import { findTown } from '../lib/places'
 import { go } from '../lib/route'
 import { useStore } from '../lib/store'
@@ -26,6 +27,7 @@ import {
   type Stage,
   type Task,
 } from './model'
+import { openedFor } from './reminders'
 
 interface Props {
   app: Application
@@ -47,6 +49,7 @@ export function ApplicationPanel({ app, data, closedAt, onClose }: Props) {
   const change = (part: Partial<Application>) =>
     updateApplication(app.id, (a) => ({ ...a, ...part, updatedOn: today() }))
   const posting = app.key ? data.byKey.get(app.key) : undefined
+  const opened = openedFor(app, data).length
   const events = eventsFor(app)
   const link = safeLink(app.link)
 
@@ -114,10 +117,28 @@ export function ApplicationPanel({ app, data, closedAt, onClose }: Props) {
         </p>
       )}
 
+      {app.waiting && (
+        <p className={opened ? 'notice' : 'note waiting-note'}>
+          {opened
+            ? `${app.company} has opened, with ${plural(opened, 'opening')} near here.`
+            : `${app.company} has nothing on the list near here yet. If that changes before your reminder, it will show under Due.`}
+        </p>
+      )}
+
       <div className="actions">
+        {opened > 0 && (
+          <button
+            type="button"
+            className="btn main"
+            onClick={() => go({ view: 'explore', company: app.companyId })}
+          >
+            See {plural(opened, 'opening')}
+          </button>
+        )}
         {link && (
           <a className="btn" href={link} target="_blank" rel="noreferrer noopener">
-            View posting <Icon name="out" size={17} />
+            {app.waiting ? `${app.company}'s openings page` : 'View posting'}{' '}
+            <Icon name="out" size={17} />
           </a>
         )}
         {posting && (

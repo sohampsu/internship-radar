@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { allRows, companies, nearest, openToBachelors, postings, start } from './helpers'
+import { allRows, companies, nearest, openCount, openToBachelors, postings, start } from './helpers'
 
 const near = (range: number) =>
   postings.filter((p) => openToBachelors(p) && nearest(p) <= range).map((p) => p.id)
@@ -9,7 +9,7 @@ for (const range of [15, 30, 100]) {
     await start(page, `/?miles=${range}`)
     const expected = near(range)
     expect(expected.length).toBeGreaterThan(0)
-    await expect(page.locator('.list-head b')).toHaveText(
+    await expect(openCount(page)).toHaveText(
       `${expected.length.toLocaleString('en-US')} opening${expected.length === 1 ? '' : 's'}`,
     )
     expect((await allRows(page)).sort()).toEqual(expected.sort())
@@ -45,11 +45,11 @@ test('changing the place and distance changes the list, and a reload keeps both'
     (p) => openToBachelors(p) && nearest(p, { lat: lat!, lng: lng! }) <= 15,
   ).length
   expect(expected).toBeGreaterThan(50)
-  await expect(page.locator('.list-head b')).toHaveText(`${expected} openings`)
+  await expect(openCount(page)).toHaveText(`${expected} openings`)
 
   await page.reload()
   await expect(page.getByRole('combobox', { name: /Starting point/ })).toHaveValue(/Mountain View/)
-  await expect(page.locator('.list-head b')).toHaveText(`${expected} openings`)
+  await expect(openCount(page)).toHaveText(`${expected} openings`)
 })
 
 test('company size filters agree with the data', async ({ page }) => {
@@ -58,9 +58,7 @@ test('company size filters agree with the data', async ({ page }) => {
     const size = companies.get(p.company)?.size_range
     return (size === '10001+' || size === '5001-10000') && nearest(p) < Infinity
   })
-  await expect(page.locator('.list-head b')).toHaveText(
-    `${large.length.toLocaleString('en-US')} openings`,
-  )
+  await expect(openCount(page)).toHaveText(`${large.length.toLocaleString('en-US')} openings`)
 })
 
 test('an empty range says what is further out and offers it', async ({ page }) => {
@@ -110,17 +108,17 @@ test('dragging the ring changes the distance', async ({ page }) => {
 test('a hidden role stays hidden after a reload, and can be brought back', async ({ page }) => {
   await start(page)
   const title = (await page.locator('.row h3 button').first().textContent())!
-  const before = await page.locator('.list-head b').textContent()
+  const before = await openCount(page).textContent()
   await page.locator('.row h3 button').first().click()
   await page.getByRole('button', { name: 'Hide this role' }).click()
-  await expect(page.locator('.list-head b')).not.toHaveText(before!)
+  await expect(openCount(page)).not.toHaveText(before!)
   await page.reload()
   await expect(page.locator('.row').first()).toBeVisible()
   await expect(page.locator('.row h3 button').first()).not.toHaveText(title)
 
   await page.getByRole('button', { name: '1 opening hidden. Change' }).click()
   await page.getByRole('button', { name: 'Show everything again' }).click()
-  await expect(page.locator('.list-head b')).toHaveText(before!)
+  await expect(openCount(page)).toHaveText(before!)
 })
 
 test('a saved search counts a new opening once', async ({ page }) => {
@@ -236,7 +234,7 @@ test('openings that never name their season say so, and can be left out @phone',
   expect(unstated.length).toBeGreaterThan(0)
   expect(unstated.length).toBeLessThan(near.length)
   await start(page)
-  const count = page.locator('.list-head b')
+  const count = openCount(page)
   await expect(count).toHaveText(`${near.length} openings`)
   await page.getByPlaceholder('Title or company').fill(unstated[0]!.title)
   await expect(page.locator(`[data-posting="${unstated[0]!.id}"]`)).toContainText(

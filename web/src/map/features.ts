@@ -1,10 +1,14 @@
 import type { Feature, FeatureCollection, LineString, Point as GeoPoint, Polygon } from 'geojson'
 import type { SizeGroup } from '../data/types'
+import type { Expected, ExpectedLists } from '../lib/expected'
 import type { Box, Hit, Results } from '../lib/filters'
 import { milesBetween, ring, type Point } from '../lib/geo'
 
-/** What a posting is to this person. The map shows it as filled, outlined or amber. */
-export type Mark = 'open' | 'applied' | 'saved'
+/**
+ * What a place is to this person. Filled means there's something to apply to, outlined means
+ * there isn't, and amber means they've saved it.
+ */
+export type Mark = 'open' | 'applied' | 'saved' | 'expected' | 'reminder'
 
 export interface Dot {
   id: string
@@ -93,8 +97,9 @@ export function dotFeatures(dots: Dot[]): FeatureCollection<GeoPoint> {
         miles: dot.miles,
         count: dot.ids.length,
         radius: radiusOf(dot),
-        open: dot.mark === 'applied' ? 0 : 1,
-        saved: dot.mark === 'saved' ? 1 : 0,
+        open: dot.mark === 'open' || dot.mark === 'saved' ? 1 : 0,
+        saved: dot.mark === 'saved' || dot.mark === 'reminder' ? 1 : 0,
+        expected: dot.mark === 'expected' ? 1 : 0,
       },
     })),
   )
@@ -120,6 +125,36 @@ export function rangeFeature(start: Point, miles: number): FeatureCollection<Pol
     },
   ])
 }
+
+/** One dot for each town that's still waiting for an employer. */
+function expectedDots(list: Expected[], start: Point, reminded: Set<string>): Dot[] {
+  const dots = new Map<string, Dot>()
+  for (const { employer, towns } of list) {
+    const { id, size } = employer.company
+    const mark = reminded.has(id) ? 'reminder' : 'expected'
+    for (const { id: town, label, lat, lng } of towns) {
+      const dot = dots.get(town)
+      if (!dot) {
+        const miles = milesBetween(start, { lat, lng })
+        dots.set(town, { id: town, label, lat, lng, miles, ids: [id], size, mark })
+      } else {
+        dot.ids.push(id)
+        dot.size = null
+        if (mark === 'reminder') dot.mark = mark
+      }
+    }
+  }
+  return [...dots.values()]
+}
+
+export const expectedListDots = (lists: ExpectedLists, start: Point, reminded: Set<string>) => ({
+  inside: expectedDots(lists.inside, start, reminded),
+  outside: expectedDots(
+    lists.outside.map((expected) => ({ ...expected, towns: expected.towns.slice(0, 1) })),
+    start,
+    reminded,
+  ),
+})
 
 export const resultDots = (
   results: Results,

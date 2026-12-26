@@ -58,6 +58,24 @@ export interface StatusFile {
   sources: Record<string, { ok: boolean; rows: number; read_at: number }>
 }
 
+/** Employers that listed tech internships last season, and nothing near the same towns since. */
+export interface ExpectedFile {
+  /** How many times an employer had listed in a town by this day last season. */
+  due: number
+  /** How many of those have listed near it again. */
+  back: number
+  companies: (CompanyFile & { page?: string })[]
+  places: PlaceFile[]
+  openings: {
+    title: string
+    company: string
+    places: string[]
+    roles: Role[]
+    /** "2026-02-18" */
+    listed: string
+  }[]
+}
+
 export type Company = CompanyFile & { size: SizeGroup }
 export type Place = PlaceFile
 export type PinnedPlace = PlaceFile & { lat: number; lng: number }
@@ -78,6 +96,28 @@ export interface Posting {
   season?: 'assumed'
   /** Lowercase title and company, for text search. */
   text: string
+}
+
+/** An internship from last season. */
+export interface PastOpening {
+  title: string
+  places: PinnedPlace[]
+  roles: Role[]
+  listed: string
+}
+
+/** An employer that hasn't come back to some of last season's towns. */
+export interface Employer {
+  company: Company
+  /** Where it lists its openings. */
+  page?: string
+  openings: PastOpening[]
+}
+
+export interface ExpectedData {
+  employers: Map<string, Employer>
+  /** The share of employers due by now that have come back, from 0 to 1. */
+  returned: number | null
 }
 
 /** A nearby employer whose openings can't be read automatically. */

@@ -73,7 +73,8 @@ export interface Results {
 const isPinned = (p: { lat?: number; lng?: number }): p is PinnedPlace =>
   p.lat !== undefined && p.lng !== undefined
 
-const inBox = (p: Point, [w, s, e, n]: Box) => p.lng >= w && p.lng <= e && p.lat >= s && p.lat <= n
+export const inBox = (p: Point, [w, s, e, n]: Box) =>
+  p.lng >= w && p.lng <= e && p.lat >= s && p.lat <= n
 
 export function nearestTo(posting: Posting, start: Point, box?: Box | null): Hit {
   let miles = Infinity
@@ -114,11 +115,14 @@ export function isHidden(posting: Posting, mine: Mine): boolean {
   return (
     mine.hiddenPostings.has(posting.id) ||
     mine.hiddenCompanies.has(posting.company.id) ||
-    mine.hiddenWords.some((word) => new RegExp(`\\b${escape(word)}\\b`, 'i').test(posting.title))
+    hasHiddenWord(posting.title, mine)
   )
 }
 
-const words = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean)
+export const hasHiddenWord = (title: string, mine: Mine) =>
+  mine.hiddenWords.some((word) => new RegExp(`\\b${escape(word)}\\b`, 'i').test(title))
+
+export const words = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean)
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const SIZE_ORDER: Record<SizeGroup, number> = { startup: 1, small: 2, mid: 3, large: 4, unknown: 0 }
@@ -174,13 +178,13 @@ export function run(postings: Posting[], search: Search, mine = NOBODY, now = Da
 
 /** The next distance that would show something, for an empty list. */
 export function nextUseful(
-  results: Results,
+  outside: { miles: number | null }[],
   miles: number | null,
 ): { miles: number; count: number } | null {
-  if (miles === null || !results.outside.length) return null
+  if (miles === null) return null
   for (const step of [15, 30, 50, 75, 100, 150, 250]) {
     if (step <= miles) continue
-    const count = results.outside.filter((hit) => (hit.miles ?? Infinity) <= step).length
+    const count = outside.filter((hit) => (hit.miles ?? Infinity) <= step).length
     if (count) return { miles: step, count }
   }
   return null

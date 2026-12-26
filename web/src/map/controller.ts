@@ -228,6 +228,7 @@ export class RadarMapController {
         miles: ['min', ['get', 'miles']],
         open: ['max', ['get', 'open']],
         saved: ['max', ['get', 'saved']],
+        expected: ['max', ['get', 'expected']],
       },
     })
 
@@ -321,7 +322,7 @@ export class RadarMapController {
       source: 'inside',
       paint: {
         'circle-radius': radius,
-        // Filled means there's something here you haven't applied to. Outlined means there isn't.
+        // Filled means there's something here to apply to. Outlined means there isn't.
         'circle-color': ['case', ['==', ['get', 'open'], 1], c.cobalt, c.paper],
         'circle-stroke-color': [
           'case',
@@ -329,6 +330,8 @@ export class RadarMapController {
           c.amber,
           ['==', ['get', 'open'], 1],
           c.paper,
+          ['==', ['get', 'expected'], 1],
+          c.cobalt,
           c.gone,
         ],
         'circle-stroke-width': [

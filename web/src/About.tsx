@@ -30,6 +30,11 @@ export function About({ status, stale }: { status: StatusFile; stale: boolean })
             , the list Simplify and Pitt CSC keep, plus employers' own pages on Greenhouse, Lever
             and Ashby.
           </dd>
+          <dt>Not open yet</dt>
+          <dd>
+            Employers on the same list last season, from August 30, 2025, with nothing within 25
+            miles of the same town since.
+          </dd>
           <dt>Company sizes</dt>
           <dd>
             Wikipedia and Wikidata. {status.companies_with_size} of {status.companies} companies

@@ -154,13 +154,24 @@
   position: sticky;
   z-index: 5;
   top: 0;
-  display: grid;
-  grid-template-columns: 1fr auto auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 18px;
+  gap: 9px 16px;
   padding: 10px var(--row-pad) 12px 20px;
   border-block: 1px solid var(--rule);
   background: var(--paper);
+}
+.list-head .tabs,
+.town-shown {
+  flex: 1 0 100%;
+}
+.list-head .tabs a {
+  padding-inline: 11px;
+}
+.town-shown {
+  color: var(--soft);
+  font-size: 14px;
 }
 .list-head .blank {
   color: var(--soft);
@@ -171,7 +182,8 @@
   color: var(--ink);
 }
 .text-search {
-  grid-column: 1 / -1;
+  flex: 1 1 170px;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -185,6 +197,7 @@
 }
 .text-search input {
   flex: 1;
+  width: 0;
   min-width: 0;
   min-height: 38px;
   border: 0;
@@ -295,7 +308,8 @@
   font-weight: 500;
 }
 /* The bars follow the last word of the name, even when it wraps. */
-.who .size-bars {
+.who .size-bars,
+.what h3 .size-bars {
   height: 13px;
   width: 18px;
   margin-left: 6px;
@@ -355,6 +369,24 @@
   background: var(--wash);
   color: var(--soft);
   font-size: 14px;
+}
+/* Who hasn't opened yet, by the month they opened last season. */
+.expected-about {
+  padding: 14px 20px 15px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--soft);
+  font-size: 14px;
+}
+.month {
+  padding: 20px 20px 9px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 18px;
+}
+.month span {
+  margin-left: 4px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 550;
 }
 .empty {
   padding: 36px 20px 40px;
@@ -460,6 +492,12 @@
   margin-left: auto;
   rotate: -90deg;
 }
+.panel-miles + p {
+  margin-bottom: 14px;
+}
+.notice.elsewhere {
+  margin: 18px 0 0;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -519,6 +557,25 @@
 }
 .company-roles {
   margin-top: 6px;
+}
+.past-openings {
+  margin-top: 4px;
+}
+.past-openings + .link {
+  margin-top: 12px;
+}
+.past-openings li {
+  display: grid;
+  gap: 1px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.past-openings b {
+  font-weight: 600;
+}
+.past-openings span {
+  color: var(--soft);
+  font-size: 14px;
 }
 .company-roles button {
   display: grid;

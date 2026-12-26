@@ -1,10 +1,10 @@
-import { useVirtualizer } from '@tanstack/react-virtual'
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { LocalEmployer } from '../data/types'
 import { Icon } from '../design/Icon'
 import type { Hit } from '../lib/filters'
-import { distance, plural } from '../lib/labels'
-import { Row, type RowState } from './Row'
+import { plural } from '../lib/labels'
+import { Miles, Row, type RowState } from './Row'
+import { VirtualList } from './VirtualList'
 
 export type GroupId = 'remote' | 'unclear' | 'local'
 
@@ -43,12 +43,10 @@ interface Props {
   onHover: (id: string | null) => void
 }
 
-/** The list. Only the rows on screen are drawn, so thousands scroll smoothly. */
+/** What's open: the rows in range, then the ones with no town to measure to. */
 export function Results(props: Props) {
   const { scroller, inside, remote, unclear, local, empty, selected, stateOf } = props
   const [open, setOpen] = useState<GroupId | null>(null)
-  const list = useRef<HTMLDivElement>(null)
-  const [margin, setMargin] = useState(0)
 
   const items = useMemo(() => {
     const rows = (hits: Hit[], group: string): Item[] =>
@@ -72,97 +70,70 @@ export function Results(props: Props) {
     return all
   }, [inside, remote, unclear, local, open])
 
-  // The list starts below the search controls, whose height changes with the filters.
-  useLayoutEffect(() => {
-    const element = list.current
-    if (!element || !scroller) return
-    const measure = () =>
-      setMargin(
-        Math.round(
-          element.getBoundingClientRect().top -
-            scroller.getBoundingClientRect().top +
-            scroller.scrollTop,
-        ),
-      )
-    measure()
-    const watch = new ResizeObserver(measure)
-    watch.observe(element.parentElement!)
-    return () => watch.disconnect()
-  }, [scroller, inside.length === 0])
-
-  const virtual = useVirtualizer({
-    count: items.length,
-    getScrollElement: () => scroller,
-    estimateSize: (i) => (items[i]?.kind === 'group' ? 62 : 112),
-    getItemKey: (i) => items[i]?.key ?? i,
-    overscan: 6,
-    scrollMargin: margin,
-  })
-
   return (
     <div className="results">
       {inside.length === 0 && empty}
-      <div
-        ref={list}
-        className="rows"
-        role="feed"
-        aria-label="Openings"
-        style={{ height: virtual.getTotalSize() }}
+      <VirtualList
+        label="Openings"
+        scroller={scroller}
+        items={items}
+        height={(item) => (item.kind === 'group' ? 62 : 112)}
       >
-        {virtual.getVirtualItems().map((v) => {
-          const item = items[v.index]
-          if (!item) return null
-          return (
-            <div
-              key={v.key}
-              ref={virtual.measureElement}
-              data-index={v.index}
-              style={{ transform: `translateY(${v.start - margin}px)` }}
-            >
-              {item.kind === 'row' ? (
-                <Row
-                  hit={item.hit}
-                  position={v.index + 1}
-                  total={items.length}
-                  state={stateOf(item.hit)}
-                  selected={item.hit.posting.id === selected}
-                  onOpen={props.onOpen}
-                  onSave={props.onSave}
-                  onHover={props.onHover}
-                />
-              ) : item.kind === 'local' ? (
-                <LocalRow employer={item.employer} />
-              ) : (
-                <section className={`group${open === item.id ? ' open' : ''}`}>
-                  <button
-                    type="button"
-                    aria-expanded={open === item.id}
-                    onClick={() => setOpen(open === item.id ? null : item.id)}
-                  >
-                    <span>
-                      <b>{GROUPS[item.id].name}</b>{' '}
-                      {plural(item.count, item.id === 'local' ? 'employer' : 'opening')}
-                    </span>
-                    <Icon name="down" size={16} />
-                  </button>
-                  {open === item.id && <p>{GROUPS[item.id].about}</p>}
-                </section>
-              )}
-            </div>
+        {(item) =>
+          item.kind === 'row' ? (
+            <Row
+              hit={item.hit}
+              state={stateOf(item.hit)}
+              selected={item.hit.posting.id === selected}
+              onOpen={props.onOpen}
+              onSave={props.onSave}
+              onHover={props.onHover}
+            />
+          ) : item.kind === 'local' ? (
+            <LocalRow employer={item.employer} />
+          ) : (
+            <Group
+              name={GROUPS[item.id].name}
+              count={plural(item.count, item.id === 'local' ? 'employer' : 'opening')}
+              about={GROUPS[item.id].about}
+              open={open === item.id}
+              onToggle={() => setOpen(open === item.id ? null : item.id)}
+            />
           )
-        })}
-      </div>
+        }
+      </VirtualList>
     </div>
   )
 }
 
+interface GroupProps {
+  name: string
+  count: string
+  about: string
+  open: boolean
+  onToggle: () => void
+}
+
+/** A heading that opens to show the rows under it. */
+export function Group({ name, count, about, open, onToggle }: GroupProps) {
+  return (
+    <section className={`group${open ? ' open' : ''}`}>
+      <button type="button" aria-expanded={open} onClick={onToggle}>
+        <span>
+          <b>{name}</b> {count}
+        </span>
+        <Icon name="down" size={16} />
+      </button>
+      {open && <p>{about}</p>}
+    </section>
+  )
+}
+
 function LocalRow({ employer }: { employer: Nearby }) {
-  const [number, unit] = distance(employer.miles)
   return (
     <article className="row">
       <p className="miles">
-        <b>{number}</b>
-        <span>{unit}</span>
+        <Miles miles={employer.miles} />
       </p>
       <div className="what">
         <h3>

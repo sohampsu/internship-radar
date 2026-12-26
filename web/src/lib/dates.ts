@@ -22,6 +22,13 @@ export function addDays(day: string, count: number): string {
   return toDay(date)
 }
 
+/** The same date a year later. */
+export const nextYear = (day: string) => `${Number(day.slice(0, 4)) + 1}${day.slice(4)}`
+
+/** "February 18", or "Feb 18". */
+export const monthAndDay = (day: string, month: 'long' | 'short' = 'long') =>
+  fromDay(day).toLocaleDateString('en-US', { month, day: 'numeric' })
+
 /** Whole days from one day to another. Negative when `to` is earlier. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((fromDay(to).getTime() - fromDay(from).getTime()) / DAY)

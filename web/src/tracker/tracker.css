@@ -11,25 +11,6 @@
   padding: 10px 20px;
   border-bottom: 1px solid var(--rule);
 }
-.tabs {
-  display: flex;
-  gap: 2px;
-}
-.tabs a {
-  padding: 8px 13px;
-  border-radius: 8px;
-  color: var(--soft);
-  font-weight: 550;
-  text-decoration: none;
-}
-.tabs a:hover {
-  background: var(--wash);
-  color: var(--ink);
-}
-.tabs a[aria-current] {
-  background: var(--wash);
-  color: var(--ink);
-}
 .tracker-tools {
   display: flex;
   gap: 8px;
@@ -142,6 +123,9 @@
 }
 .due-item .what h3 button:hover {
   color: var(--cobalt);
+}
+.waiting-note {
+  margin: 14px 0;
 }
 .due-item .no-miles {
   text-align: right;

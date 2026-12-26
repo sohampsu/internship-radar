@@ -45,6 +45,9 @@ export async function start(page: Page, path = '/'): Promise<void> {
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 }
 
+/** The tab that says how many openings match. */
+export const openCount = (page: Page) => page.locator('.list-head .tabs a').first()
+
 /** Every row in the list, by scrolling through it, since only the visible ones are drawn. */
 export async function allRows(page: Page): Promise<string[]> {
   const seen = new Set<string>()

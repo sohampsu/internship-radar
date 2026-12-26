@@ -1,10 +1,13 @@
+import type { RadarData } from '../data/types'
 import { addDays, daysBetween, today } from '../lib/dates'
+import { plural } from '../lib/labels'
 import { followUpOn, type Application, type Personal } from './model'
+import { openedFor } from './reminders'
 
 export interface DueItem {
   key: string
   app: Application
-  kind: 'task' | 'interview' | 'followup'
+  kind: 'task' | 'interview' | 'followup' | 'opened'
   label: string
   /** Missing when a task has no date yet. */
   on?: string
@@ -23,10 +26,17 @@ export const DUE_GROUPS: Record<DueGroup, string> = {
 }
 
 /** Everything waiting on the person, soonest first. Closed applications never appear. */
-export function dueItems(p: Personal, now = today()): DueItem[] {
+export function dueItems(p: Personal, now = today(), data?: RadarData): DueItem[] {
   const items: DueItem[] = []
   for (const app of p.applications) {
     if (app.stage === 'closed') continue
+    const opened = data ? openedFor(app, data).length : 0
+    if (opened) {
+      // There's nothing left to wait for, so this takes the place of the reminder.
+      const label = `Now open: ${plural(opened, 'opening')}`
+      items.push({ key: `${app.id}-opened`, app, kind: 'opened', label, on: now })
+      continue
+    }
     for (const task of app.tasks) {
       if (task.done) continue
       items.push({
@@ -71,8 +81,8 @@ export function groupOf(item: DueItem, now = today()): DueGroup {
 }
 
 /** The number beside "Tracker": late, due today, or with no date and so easy to forget. */
-export function dueCount(p: Personal, now = today()): number {
-  return dueItems(p, now).filter((item) =>
+export function dueCount(p: Personal, now = today(), data?: RadarData): number {
+  return dueItems(p, now, data).filter((item) =>
     ['late', 'today', 'undated'].includes(groupOf(item, now)),
   ).length
 }

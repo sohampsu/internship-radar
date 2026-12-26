@@ -194,11 +194,14 @@ export function Fact({ name, children }: { name: string; children: ReactNode }) 
 export function Panel({
   label,
   id,
+  back = 'All openings',
   onBack,
   children,
 }: {
   label: string
   id: string
+  /** What the way back leads to. */
+  back?: string
   onBack: () => void
   children: ReactNode
 }) {
@@ -219,7 +222,7 @@ export function Panel({
       onKeyDown={(event) => event.key === 'Escape' && onBack()}
     >
       <button type="button" className="back" onClick={onBack}>
-        <Icon name="back" size={18} /> All openings
+        <Icon name="back" size={18} /> {back}
       </button>
       {children}
     </div>

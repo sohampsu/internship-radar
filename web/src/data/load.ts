@@ -4,7 +4,11 @@ import { roleLabeler, type RoleRules } from '../lib/roles'
 import type {
   Company,
   CompanyFile,
+  Employer,
+  ExpectedData,
+  ExpectedFile,
   LocalEmployer,
+  PinnedPlace,
   PlaceFile,
   Posting,
   PostingFile,
@@ -78,6 +82,38 @@ export async function loadData(): Promise<RadarData> {
 
 /** The words that decide a role type, for applications that aren't in the listings. */
 export const loadRoles = () => read<RoleRules>('roles.json').then(roleLabeler)
+
+export function joinExpected(file: ExpectedFile): ExpectedData {
+  const places = new Map(file.places.map((p) => [p.id, p as PinnedPlace]))
+  const employers = new Map<string, Employer>(
+    file.companies.map(({ page, ...company }) => [
+      company.id,
+      {
+        company: { ...company, size: sizeGroup(company.size_range) },
+        page: safeLink(page),
+        openings: [],
+      },
+    ]),
+  )
+  for (const { company, places: ids, ...opening } of file.openings)
+    employers
+      .get(company)
+      ?.openings.push({ ...opening, places: ids.flatMap((id) => places.get(id) ?? []) })
+  return { employers, returned: file.due ? file.back / file.due : null }
+}
+
+let expected: Promise<ExpectedData> | undefined
+
+/** Who hasn't opened yet. Loaded after the openings, since not everyone looks at it. */
+export function loadExpected(): Promise<ExpectedData> {
+  expected ??= read<ExpectedFile>('expected.json')
+    .then(joinExpected)
+    .catch((error) => {
+      expected = undefined
+      throw error
+    })
+  return expected
+}
 
 let closed: Promise<Map<string, number>> | undefined
 

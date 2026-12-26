@@ -5,7 +5,7 @@ import { Icon } from '../design/Icon'
 import { Popover } from '../design/Popover'
 import { say } from '../design/Toast'
 import { daysBetween, shortDate, today } from '../lib/dates'
-import { go, toHash, type TrackerTab } from '../lib/route'
+import { follow, go, type TrackerTab } from '../lib/route'
 import { useStore } from '../lib/store'
 import { AddApplication } from './AddApplication'
 import { ApplicationPanel } from './ApplicationPanel'
@@ -46,7 +46,7 @@ export default function Tracker({ data, tab, application }: Props) {
   const shown = applications.find((app) => app.id === application)
   const open = useCallback((id: string) => go({ view: 'tracker', tab, application: id }), [tab])
   const views: Record<TrackerTab, () => ReactNode> = {
-    due: () => <Due saved={saved} onOpen={open} />,
+    due: () => <Due saved={saved} data={data} onOpen={open} />,
     board: () => <Board applications={applications} selected={application} onOpen={open} />,
     table: () => (
       <ApplicationTable applications={applications} selected={application} onOpen={open} />
@@ -62,13 +62,8 @@ export default function Tracker({ data, tab, application }: Props) {
           {(Object.keys(TABS) as TrackerTab[]).map((t) => (
             <a
               key={t}
-              href={toHash({ view: 'tracker', tab: t })}
+              {...follow({ view: 'tracker', tab: t })}
               aria-current={t === tab ? 'page' : undefined}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey) return
-                event.preventDefault()
-                go({ view: 'tracker', tab: t })
-              }}
             >
               {TABS[t]}
             </a>

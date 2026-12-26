@@ -1,11 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { loadData } from './data/load'
-import type { RadarData, StatusFile } from './data/types'
+import type { RadarData } from './data/types'
 import { About } from './About'
 import { Icon } from './design/Icon'
 import { Toast } from './design/Toast'
 import { Explore } from './explore/Explore'
-import { go, toHash, useRoute, type Route } from './lib/route'
+import { today } from './lib/dates'
+import { follow, useRoute, type Route } from './lib/route'
 import { storage, useStore } from './lib/store'
 import { switchTheme, useTheme } from './lib/theme'
 import { dueCount } from './tracker/due'
@@ -26,7 +27,7 @@ export function App() {
 
   return (
     <>
-      <Header route={route} status={data?.status} />
+      <Header route={route} data={data ?? undefined} />
       <main id="main">
         {failed ? (
           <div className="page-note">
@@ -41,7 +42,7 @@ export function App() {
             Loading openings
           </p>
         ) : route.view === 'explore' ? (
-          <Explore data={data} role={route.role} company={route.company} />
+          <Explore data={data} route={route} />
         ) : (
           <Suspense fallback={<p className="page-note">Opening your tracker</p>}>
             <Tracker data={data} tab={route.tab} application={route.application} />
@@ -53,23 +54,16 @@ export function App() {
   )
 }
 
-function Header({ route, status }: { route: Route; status?: StatusFile }) {
+function Header({ route, data }: { route: Route; data?: RadarData }) {
+  const status = data?.status
   const saved = useStore(personal)
   const { ok } = useStore(storage)
   const theme = useTheme()
-  const due = dueCount(saved)
+  const due = dueCount(saved, today(), data)
   const stale = Date.now() / 1000 - (status?.built_at ?? Infinity) > 3 * 86_400
 
   const link = (to: Route, name: string, count = 0) => (
-    <a
-      href={toHash(to)}
-      aria-current={route.view === to.view ? 'page' : undefined}
-      onClick={(event: MouseEvent) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey) return
-        event.preventDefault()
-        go(to)
-      }}
-    >
+    <a {...follow(to)} aria-current={route.view === to.view ? 'page' : undefined}>
       {name}
       {count > 0 && (
         <span className="count" aria-label={`${count} due`}>

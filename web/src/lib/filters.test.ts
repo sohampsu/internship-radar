@@ -118,8 +118,8 @@ describe('search', () => {
   it('suggests the next distance that would show something', () => {
     const empty = find({ miles: 5 })
     expect(empty.inside).toHaveLength(0)
-    expect(nextUseful(empty, 5)).toEqual({ miles: 15, count: 2 })
-    expect(nextUseful(find({ miles: null }), null)).toBeNull()
+    expect(nextUseful(empty.outside, 5)).toEqual({ miles: 15, count: 2 })
+    expect(nextUseful(find({ miles: null }).outside, null)).toBeNull()
   })
 })
 

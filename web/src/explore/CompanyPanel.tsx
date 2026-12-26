@@ -24,7 +24,6 @@ export function CompanyPanel(props: Props) {
   const hits = postings
     .map((posting) => nearestTo(posting, start))
     .sort((a, b) => (a.miles ?? Infinity) - (b.miles ?? Infinity))
-  const website = safeLink(company.website)
   return (
     <Panel label={company.name} id={company.id} onBack={props.onBack}>
       <h2>{company.name}</h2>
@@ -54,30 +53,7 @@ export function CompanyPanel(props: Props) {
         Following keeps {company.name}'s new roles in your list even when they're out of range.
       </p>
 
-      <dl className="facts">
-        {company.hq && <Fact name="Headquarters">{company.hq}</Fact>}
-        {company.industry && <Fact name="Industry">{capital(company.industry)}</Fact>}
-        {company.founded && <Fact name="Founded">{company.founded}</Fact>}
-        {website && (
-          <Fact name="Website">
-            <a href={website} target="_blank" rel="noreferrer noopener">
-              {new URL(website).hostname.replace(/^www\./, '')}
-            </a>
-          </Fact>
-        )}
-        <Fact name="Where the size comes from">
-          {company.size_source ? (
-            <>
-              <a href={safeLink(company.size_source_url)} target="_blank" rel="noreferrer noopener">
-                {company.size_source}
-              </a>
-              {company.employees_as_of ? `, figure from ${company.employees_as_of}` : ', undated'}
-            </>
-          ) : (
-            'No reliable source found, so the size is left blank.'
-          )}
-        </Fact>
-      </dl>
+      <CompanyFacts company={company} />
 
       <h3 className="panel-list-title">{plural(postings.length, 'open role')}</h3>
       <ul className="company-roles">
@@ -95,6 +71,37 @@ export function CompanyPanel(props: Props) {
         ))}
       </ul>
     </Panel>
+  )
+}
+
+/** What's known about a company, and where the figure for its size comes from. */
+export function CompanyFacts({ company }: { company: Company }) {
+  const website = safeLink(company.website)
+  return (
+    <dl className="facts">
+      {company.hq && <Fact name="Headquarters">{company.hq}</Fact>}
+      {company.industry && <Fact name="Industry">{capital(company.industry)}</Fact>}
+      {company.founded && <Fact name="Founded">{company.founded}</Fact>}
+      {website && (
+        <Fact name="Website">
+          <a href={website} target="_blank" rel="noreferrer noopener">
+            {new URL(website).hostname.replace(/^www\./, '')}
+          </a>
+        </Fact>
+      )}
+      <Fact name="Where the size comes from">
+        {company.size_source ? (
+          <>
+            <a href={safeLink(company.size_source_url)} target="_blank" rel="noreferrer noopener">
+              {company.size_source}
+            </a>
+            {company.employees_as_of ? `, figure from ${company.employees_as_of}` : ', undated'}
+          </>
+        ) : (
+          'No reliable source found, so the size is left blank.'
+        )}
+      </Fact>
+    </dl>
   )
 }
 

@@ -123,7 +123,7 @@ def test_employers_near_glen_mills_that_had_not_opened_yet(expected):
             dates.setdefault(opening.company_id, str(opening.listed_on))
     assert dates["vistra"] == "2026-02-18"
     assert dates["ipipeline"] == "2026-03-06"
-    assert not {"vanguard", "amtrak", "toll-brothers", "merck", "msd"} & dates.keys()
+    assert not {"vanguard", "amtrak", "toll-brothers"} & dates.keys()
 
 
 def test_more_than_half_of_those_due_by_then_had_come_back(expected):

@@ -1,28 +1,29 @@
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
-import type { Posting, RadarData } from '../data/types'
+import type { RadarData } from '../data/types'
 import { Icon } from '../design/Icon'
 import { Popover } from '../design/Popover'
-import { today } from '../lib/dates'
 import { milesBetween } from '../lib/geo'
 import { nextUseful, run, SORTS, type Hit, type Sort } from '../lib/filters'
 import { plural, ROLES } from '../lib/labels'
-import { go } from '../lib/route'
+import { follow, go, type Route } from '../lib/route'
 import { useStore } from '../lib/store'
 import { useTheme } from '../lib/theme'
 import { newSinceLastVisit } from '../lib/visits'
 import { resultDots, type Dot, type Mark } from '../map/features'
+import type { Legend } from '../map/RadarMap'
+import { findApplication, mineFrom, personal } from '../tracker/model'
+import { reminderFor } from '../tracker/reminders'
 import {
-  addApplications,
-  findApplication,
-  mineFrom,
-  moveTo,
-  newApplication,
-  personal,
-  removeApplication,
-  toggle,
-  updateApplication,
-} from '../tracker/model'
+  followCompany,
+  hideCompany,
+  hidePosting,
+  markApplied,
+  toggleReminder,
+  toggleSaved,
+} from './actions'
 import { CompanyPanel } from './CompanyPanel'
+import { ExpectedList, type ExpectedState } from './ExpectedList'
+import { ExpectedPanel } from './ExpectedPanel'
 import './explore.css'
 import { PostingPanel } from './PostingPanel'
 import { Results, type Nearby } from './Results'
@@ -30,17 +31,31 @@ import type { RowState } from './Row'
 import { SavedSearches } from './SavedSearches'
 import { Filters, Sentence, TextSearch } from './SearchBar'
 import { change, useSearch } from './state'
-import { say } from '../design/Toast'
+import { useExpected } from './useExpected'
 
 const RadarMap = lazy(() => import('../map/RadarMap'))
 
+const OPEN_KEY: Legend = [
+  ['open', "Openings you haven't applied to"],
+  ['applied', "You've applied to everyone here"],
+  ['saved', 'You saved something here'],
+  ['far', 'Outside your range'],
+]
+const EXPECTED_KEY: Legend = [
+  ['expected', 'Listed here last season, not yet this season'],
+  ['reminder', 'You set a reminder'],
+  ['far', 'Outside your range'],
+]
+
 interface Props {
   data: RadarData
-  role?: string
-  company?: string
+  route: Extract<Route, { view: 'explore' }>
 }
 
-export function Explore({ data, role, company }: Props) {
+export function Explore({ data, route }: Props) {
+  const { role, company, employer } = route
+  /** Which list is showing: what's open, or who hasn't opened yet. */
+  const waiting = Boolean(route.expected)
   const search = useSearch()
   const mineRaw = useStore(personal)
   const theme = useTheme()
@@ -76,31 +91,41 @@ export function Explore({ data, role, company }: Props) {
     return marks
   }, [results, savedIds, mine])
 
-  const { inside, outside } = useMemo(
+  const openDots = useMemo(
     () => resultDots(results, search.start, marks, { miles: search.miles, box: search.box }),
     [results, search.start, search.miles, search.box, marks],
   )
+  const expected = useExpected(search, mine, mineRaw, waiting)
+  const { inside, outside } = (waiting ? expected.dots : openDots) ?? NO_DOTS
 
   // Choosing a town on the map narrows the list to it, until the search changes.
-  useEffect(() => setTown(null), [search])
+  useEffect(() => setTown(null), [search, waiting])
+  const inTown = useCallback((id: string) => !town || town.ids.includes(id), [town])
   const listed = useMemo(
-    () => (town ? shown.inside.filter((hit) => town.ids.includes(hit.posting.id)) : shown.inside),
-    [shown, town],
+    () => (waiting ? shown.inside : shown.inside.filter((hit) => inTown(hit.posting.id))),
+    [shown, waiting, inTown],
+  )
+  const expectedHere = expected.lists?.inside
+  const expectedListed = useMemo(
+    () => expectedHere?.filter((e) => !waiting || inTown(e.employer.company.id)) ?? [],
+    [expectedHere, waiting, inTown],
   )
 
   const posting = role ? data.byId.get(role) : undefined
   const companyShown = company ? data.companies.get(company) : undefined
+  const awaited = employer ? expected.find(employer) : undefined
   const pointOf = useCallback(
     (id: string | null | undefined) => {
       if (!id) return null
+      if (waiting) return expected.find(id)?.towns[0] ?? null
       const hit = [...results.inside, ...results.outside].find((h) => h.posting.id === id)
       return hit?.nearest ?? null
     },
-    [results],
+    [results, waiting, expected.lists],
   )
   const hoveredPoint = useMemo(() => pointOf(hovered), [pointOf, hovered])
-  const selectedPoint = useMemo(() => pointOf(role), [pointOf, role])
-  const detail = Boolean(posting || companyShown)
+  const selectedPoint = useMemo(() => pointOf(role ?? employer), [pointOf, role, employer])
+  const detail = Boolean(posting || companyShown || employer)
   const padding = useMemo(() => {
     if (!narrow) return { top: 56, right: 72, bottom: 56, left: 56 }
     // On a phone the list covers the lower edge, and an open posting most of the map.
@@ -119,7 +144,23 @@ export function Explore({ data, role, company }: Props) {
     [fresh, mine, savedIds],
   )
 
-  const open = useCallback((id: string) => go({ view: 'explore', role: id }), [])
+  const expectedStateOf = useCallback(
+    (id: string): ExpectedState => ({
+      reminded: expected.reminded.has(id),
+      following: mine.following.has(id),
+      applied: expected.applied.has(id),
+    }),
+    [expected.reminded, expected.applied, mine],
+  )
+
+  const open = useCallback(
+    (id: string) =>
+      go(
+        waiting ? { view: 'explore', expected: true, employer: id } : { view: 'explore', role: id },
+      ),
+    [waiting],
+  )
+  const back = () => go(waiting ? { view: 'explore', expected: true } : { view: 'explore' })
   const save = useCallback(
     (id: string) => {
       const posting = data.byId.get(id)
@@ -141,25 +182,24 @@ export function Explore({ data, role, company }: Props) {
     [data, search.start, search.miles, search.text],
   )
 
-  const next = nextUseful(shown, search.miles)
   const roleWords = search.roles.length === 1 ? `${ROLES[search.roles[0]!].toLowerCase()} ` : ''
+  const within = search.miles === null || search.box ? '' : ` within ${search.miles} miles`
   const empty = (
-    <div className="empty">
-      <p>
-        {search.miles === null || search.box
-          ? `No ${roleWords}openings match.`
-          : `No ${roleWords}openings within ${search.miles} miles.`}{' '}
-        {next && `${next.count} within ${next.miles}.`}
-      </p>
-      {next ? (
-        <button type="button" className="btn main" onClick={() => change({ miles: next.miles })}>
-          Widen to {next.miles} miles
-        </button>
-      ) : (
-        <p className="note">Try clearing a filter or two.</p>
+    <Empty
+      message={
+        waiting
+          ? `No employers from last season are still to open${within}.`
+          : within
+            ? `No ${roleWords}openings${within}.`
+            : `No ${roleWords}openings match.`
+      }
+      next={nextUseful(
+        waiting ? (expected.lists?.outside ?? []) : shown.outside,
+        search.box ? null : search.miles,
       )}
-    </div>
+    />
   )
+  const total = waiting ? (expectedHere?.length ?? 0) : shown.inside.length
 
   return (
     <div className={`explore${mapFailed ? ' no-map' : ''}`}>
@@ -176,11 +216,14 @@ export function Explore({ data, role, company }: Props) {
               hovered={hoveredPoint}
               selected={selectedPoint}
               padding={padding}
+              noun={waiting ? 'employer' : 'opening'}
+              legend={waiting ? EXPECTED_KEY : OPEN_KEY}
+              bySize
               onMiles={(miles) => change({ miles })}
               onDot={(dot) => {
                 if (dot.ids.length === 1) open(dot.ids[0]!)
                 else {
-                  go({ view: 'explore' })
+                  back()
                   setTown(dot)
                   sheet?.scrollTo({ top: narrow ? sheetHalf() : 0, behavior: 'smooth' })
                 }
@@ -209,58 +252,82 @@ export function Explore({ data, role, company }: Props) {
         >
           <div className="search">
             <Sentence search={search} />
-            <Filters search={search} hasApplied={mine.applied.size > 0} />
+            <Filters search={search} hasApplied={mine.applied.size > 0} waiting={waiting} />
           </div>
           <div className="list-head">
-            <p aria-live="polite">
-              <b>{plural(listed.length, 'opening')}</b>
-              {town && ` in ${town.label} `}
-              {town && (
-                <button type="button" className="link" onClick={() => setTown(null)}>
-                  Show all {shown.inside.length}
-                </button>
+            <nav className="tabs" aria-label="Lists">
+              <a {...follow({ view: 'explore' })} aria-current={waiting ? undefined : 'page'}>
+                {plural(listed.length, 'opening')}
+              </a>
+              {(waiting || !expected.failed) && (
+                <a
+                  {...follow({ view: 'explore', expected: true })}
+                  aria-current={waiting ? 'page' : undefined}
+                >
+                  {expected.lists
+                    ? `${expectedListed.length.toLocaleString('en-US')} not open yet`
+                    : 'Not open yet'}
+                </a>
               )}
-            </p>
-            <SavedSearches data={data} mine={mine} />
-            <Popover
-              className="blank sort"
-              align="right"
-              label={SORTS[search.sort].name}
-              name={`Sort: ${SORTS[search.sort].name}`}
-            >
-              {(close) => (
-                <div role="radiogroup" aria-label="Sort by">
-                  {(Object.keys(SORTS) as Sort[]).map((sort) => (
-                    <label key={sort} className="option">
-                      <input
-                        type="radio"
-                        name="sort"
-                        checked={search.sort === sort}
-                        onChange={() => change({ sort })}
-                        onClick={close}
-                      />
-                      {SORTS[sort].name}
-                    </label>
-                  ))}
-                </div>
-              )}
-            </Popover>
+            </nav>
             <TextSearch search={search} />
+            {!waiting && <SavedSearches data={data} mine={mine} />}
+            {!waiting && <SortBy value={search.sort} />}
+            {town && (
+              <p className="town-shown">
+                In {town.label}.{' '}
+                <button type="button" className="link" onClick={() => setTown(null)}>
+                  Show all {total.toLocaleString('en-US')}
+                </button>
+              </p>
+            )}
+            <p className="sr" role="status">
+              {plural(
+                waiting ? expectedListed.length : listed.length,
+                waiting ? 'employer' : 'opening',
+              )}{' '}
+              listed
+            </p>
           </div>
-          <Results
-            scroller={sheet}
-            inside={listed}
-            remote={town ? [] : shown.remote}
-            unclear={town ? [] : shown.unclear}
-            local={town || search.box ? NONE : local}
-            empty={empty}
-            selected={role ?? null}
-            stateOf={stateOf}
-            onOpen={open}
-            onSave={save}
-            onHover={setHovered}
-          />
-          {shown.hidden > 0 && <HiddenNote count={shown.hidden} />}
+          {!waiting ? (
+            <Results
+              scroller={sheet}
+              inside={listed}
+              remote={town ? [] : shown.remote}
+              unclear={town ? [] : shown.unclear}
+              local={town || search.box ? NONE : local}
+              empty={empty}
+              selected={role ?? null}
+              stateOf={stateOf}
+              onOpen={open}
+              onSave={save}
+              onHover={setHovered}
+            />
+          ) : expected.lists ? (
+            <ExpectedList
+              scroller={sheet}
+              list={expectedListed}
+              returned={expected.returned}
+              empty={empty}
+              selected={employer ?? null}
+              stateOf={expectedStateOf}
+              onOpen={open}
+              onRemind={toggleReminder}
+              onHover={setHovered}
+            />
+          ) : expected.failed ? (
+            <div className="empty">
+              <p>Last season's employers didn't load.</p>
+              <button type="button" className="btn main" onClick={expected.load}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <p className="empty" role="status">
+              Loading last season's employers
+            </p>
+          )}
+          {!waiting && shown.hidden > 0 && <HiddenNote count={shown.hidden} />}
         </div>
       </div>
 
@@ -270,18 +337,18 @@ export function Explore({ data, role, company }: Props) {
           start={search.start}
           application={findApplication(mineRaw.applications, posting)}
           following={mine.following.has(posting.company.id)}
-          onBack={() => go({ view: 'explore' })}
+          onBack={back}
           onSave={toggleSaved}
           onApplied={markApplied}
           onOpenApplication={(application) => go({ view: 'tracker', tab: 'due', application })}
           onHidePosting={hidePosting}
           onCompany={(id) => go({ view: 'explore', company: id })}
-          onFollow={(id) => follow(id, posting.company.name)}
+          onFollow={(id) => followCompany(id, posting.company.name)}
         />
       )}
       {role && !posting && (
         <div className="panel">
-          <button type="button" className="back" onClick={() => go({ view: 'explore' })}>
+          <button type="button" className="back" onClick={back}>
             <Icon name="back" size={18} /> All openings
           </button>
           <h2>This opening has closed</h2>
@@ -295,17 +362,54 @@ export function Explore({ data, role, company }: Props) {
           start={search.start}
           following={mine.following.has(companyShown.id)}
           hidden={mine.hiddenCompanies.has(companyShown.id)}
-          onBack={() => go({ view: 'explore' })}
+          onBack={back}
           onOpen={open}
-          onFollow={(id) => follow(id, companyShown.name)}
+          onFollow={(id) => followCompany(id, companyShown.name)}
           onHide={(id) => hideCompany(id, companyShown.name)}
         />
+      )}
+      {employer && awaited && (
+        <ExpectedPanel
+          key={employer}
+          expected={awaited}
+          start={search.start}
+          elsewhere={data.postings.filter((p) => p.company.id === employer).length}
+          reminder={reminderFor(mineRaw.applications, employer)}
+          application={expected.applied.get(employer)}
+          following={mine.following.has(employer)}
+          onBack={back}
+          onRemind={toggleReminder}
+          onOpenApplication={(application) => go({ view: 'tracker', tab: 'due', application })}
+          onCompany={(id) => go({ view: 'explore', company: id })}
+          onFollow={(id) => followCompany(id, awaited.employer.company.name)}
+          onHide={(id) => {
+            hideCompany(id, awaited.employer.company.name)
+            back()
+          }}
+        />
+      )}
+      {employer && expected.lists && !awaited && (
+        <div className="panel">
+          <button type="button" className="back" onClick={back}>
+            <Icon name="back" size={18} /> Not open yet
+          </button>
+          <h2>{data.companies.get(employer)?.name ?? 'This employer'} is off this list</h2>
+          <p>It has opened near every town it listed in last season.</p>
+          {data.companies.has(employer) && (
+            <p className="actions">
+              <a className="btn main" {...follow({ view: 'explore', company: employer })}>
+                See its openings
+              </a>
+            </p>
+          )}
+        </div>
       )}
     </div>
   )
 }
 
 const NONE: Nearby[] = []
+const NO_DOTS: { inside: Dot[]; outside: Dot[] } = { inside: [], outside: [] }
 
 function useNarrow(): boolean {
   const query = '(max-width: 859px)'
@@ -324,67 +428,52 @@ const PANEL_SHARE = 0.72
 
 const sheetHalf = () => Math.round(window.innerHeight * 0.38)
 
-function fromPosting(posting: Posting) {
-  return newApplication({
-    company: posting.company.name,
-    companyId: posting.company.id,
-    title: posting.title,
-    place: posting.places[0]?.label ?? '',
-    lat: posting.places[0]?.lat,
-    lng: posting.places[0]?.lng,
-    link: posting.links[0],
-    foundOn: 'Internship Radar',
-  })
+interface EmptyProps {
+  message: string
+  /** The next distance that would show something. */
+  next: { miles: number; count: number } | null
 }
 
-function toggleSaved(posting: Posting): void {
-  const app = findApplication(personal.get().applications, posting)
-  if (!app) {
-    addApplications([fromPosting(posting)])
-    say('Saved to your tracker')
-  } else if (app.stage === 'saved') {
-    removeApplication(app.id)
-    say('Removed from your tracker', () => addApplications([app]))
-  } else {
-    go({ view: 'tracker', tab: 'due', application: app.id })
-  }
-}
+const Empty = ({ message, next }: EmptyProps) => (
+  <div className="empty">
+    <p>
+      {message} {next && `${next.count} within ${next.miles}.`}
+    </p>
+    {next ? (
+      <button type="button" className="btn main" onClick={() => change({ miles: next.miles })}>
+        Widen to {next.miles} miles
+      </button>
+    ) : (
+      <p className="note">Try clearing a filter or two.</p>
+    )}
+  </div>
+)
 
-function markApplied(posting: Posting): void {
-  const existing = findApplication(personal.get().applications, posting)
-  if (existing) updateApplication(existing.id, (app) => moveTo(app, 'applied'))
-  else addApplications([moveTo(fromPosting(posting), 'applied', undefined, today())])
-  say('Added to your tracker as applied today')
-}
-
-function hidePosting(posting: Posting): void {
-  personal.set((p) => ({
-    ...p,
-    hidden: { ...p.hidden, postings: [...p.hidden.postings, posting.id] },
-  }))
-  go({ view: 'explore' })
-  say(`Hid ${posting.title}`, () =>
-    personal.set((p) => ({
-      ...p,
-      hidden: { ...p.hidden, postings: p.hidden.postings.filter((id) => id !== posting.id) },
-    })),
-  )
-}
-
-function hideCompany(id: string, name: string): void {
-  const wasHidden = personal.get().hidden.companies.includes(id)
-  personal.set((p) => ({
-    ...p,
-    hidden: { ...p.hidden, companies: toggle(p.hidden.companies, id) },
-  }))
-  say(wasHidden ? `Showing ${name} again` : `Hid ${name}`)
-}
-
-function follow(id: string, name: string): void {
-  const was = personal.get().following.includes(id)
-  personal.set((p) => ({ ...p, following: toggle(p.following, id) }))
-  say(was ? `Stopped following ${name}` : `Following ${name}`)
-}
+const SortBy = ({ value }: { value: Sort }) => (
+  <Popover
+    className="blank sort"
+    align="right"
+    label={SORTS[value].name}
+    name={`Sort: ${SORTS[value].name}`}
+  >
+    {(close) => (
+      <div role="radiogroup" aria-label="Sort by">
+        {(Object.keys(SORTS) as Sort[]).map((sort) => (
+          <label key={sort} className="option">
+            <input
+              type="radio"
+              name="sort"
+              checked={value === sort}
+              onChange={() => change({ sort })}
+              onClick={close}
+            />
+            {SORTS[sort].name}
+          </label>
+        ))}
+      </div>
+    )}
+  </Popover>
+)
 
 function HiddenNote({ count }: { count: number }) {
   const { hidden } = useStore(personal)

@@ -4,6 +4,7 @@ import { Icon } from '../design/Icon'
 import { SizeBars } from '../design/SizeBars'
 import type { Box } from '../lib/filters'
 import { RadarMapController, type Events, type View } from './controller'
+import type { Mark } from './features'
 import './map.css'
 
 type Props = View &
@@ -12,17 +13,12 @@ type Props = View &
     onListView?: (box: Box) => void
     onFailed: () => void
     /** What each kind of circle means here. */
-    legend?: Legend
+    legend: Legend
+    /** Whether a bigger circle is a bigger company. */
+    bySize?: boolean
   }
 
-type Legend = [kind: 'open' | 'applied' | 'saved' | 'far', meaning: string][]
-
-const OPENINGS: Legend = [
-  ['open', "Openings you haven't applied to"],
-  ['applied', "You've applied to everyone here"],
-  ['saved', 'You saved something here'],
-  ['far', 'Outside your range'],
-]
+export type Legend = [kind: Mark | 'far', meaning: string][]
 
 export default function RadarMap(props: Props) {
   const container = useRef<HTMLDivElement>(null)
@@ -129,17 +125,18 @@ export default function RadarMap(props: Props) {
       <details className="map-key">
         <summary>Map key</summary>
         <ul>
-          {(props.legend ?? OPENINGS).map(([kind, meaning]) => (
+          {props.legend.map(([kind, meaning]) => (
             <li key={kind}>
               <i className={`key-dot ${kind}`} /> {meaning}
             </li>
           ))}
-          {!props.legend && (
+          {props.bySize && (
             <li>
               <span className="key-bars">
                 <SizeBars size="small" label={false} />
               </span>
-              A bigger circle is a bigger company. A number is how many openings share a town.
+              A bigger circle is a bigger company. A number is how many {noun ?? 'opening'}s share a
+              town.
             </li>
           )}
         </ul>

@@ -1,12 +1,27 @@
+import type { RadarData } from '../data/types'
 import { Icon } from '../design/Icon'
 import { say } from '../design/Toast'
 import { daysBetween, shortDate, today } from '../lib/dates'
+import { go } from '../lib/route'
 import { DUE_GROUPS, dueItems, groupOf, type DueGroup, type DueItem } from './due'
-import { newId, personal, updateApplication, type Personal } from './model'
+import {
+  addApplications,
+  newId,
+  personal,
+  removeApplication,
+  updateApplication,
+  type Personal,
+} from './model'
+
+interface Props {
+  saved: Personal
+  data: RadarData
+  onOpen: (id: string) => void
+}
 
 /** What needs doing, by date. The number says how many days away it is. */
-export function Due({ saved, onOpen }: { saved: Personal; onOpen: (id: string) => void }) {
-  const items = dueItems(saved)
+export function Due({ saved, data, onOpen }: Props) {
+  const items = dueItems(saved, today(), data)
   const groups = new Map<DueGroup, DueItem[]>()
   for (const item of items) {
     const group = groupOf(item)
@@ -152,6 +167,27 @@ function Item({ item, onOpen }: { item: DueItem; onOpen: (id: string) => void })
               </label>
             )}
             <button type="button" className="btn small" onClick={finish}>
+              <Icon name="check" size={17} /> Done
+            </button>
+          </>
+        )}
+        {kind === 'opened' && (
+          <>
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => go({ view: 'explore', company: app.companyId })}
+            >
+              See {app.company}
+            </button>
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => {
+                removeApplication(app.id)
+                say(`Removed the reminder about ${app.company}`, () => addApplications([app]))
+              }}
+            >
               <Icon name="check" size={17} /> Done
             </button>
           </>

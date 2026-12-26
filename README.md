@@ -16,6 +16,7 @@ and how big the company is, and a private tracker keeps up with what you've appl
 - Filter by role, company size, work mode, date posted and degree.
 - Save a search and see how many openings are new since you last looked.
 - Follow a company, or hide a company, an opening or a word.
+- See who listed here last season and hasn't yet, with the date they did, and set a reminder to look.
 - Get links to nearby employers whose openings can't be read automatically.
 
 **Track applications**
@@ -60,7 +61,8 @@ tests use.
 1. Read the main list, then the hiring boards of the employers on it.
 2. Clean the links and merge repeats, keeping a reason for every row that isn't shown.
 3. Put each town on the map, label the role, and add the company's size.
-4. Check the result, then write it to `web/public/data/`.
+4. Compare it with last season, town by town, to find who hasn't opened yet.
+5. Check the result, then write it to `web/public/data/`.
 
 `pipeline/` does this in Python once a day. `web/` is a React app with no backend, so the whole site
 is plain files.
@@ -99,6 +101,9 @@ a public repository after 60 days without activity. The Actions tab has a button
 - **Every season.** About three openings in ten never name one. They're listed when they went up after
   August 1 and nothing in the title points to another time of year. Each one says so, and a filter
   leaves them out.
+- **When an employer will open.** Last season's dates are only a guide. On December 22, 2026, 57% of
+  the employers that had listed in a town by that day a year earlier had listed near it again. The
+  main list keeps eight months of openings, so last season starts at August 30, 2025.
 - **LinkedIn, Indeed or ZipRecruiter.** Their terms don't allow reading them automatically, so it
   doesn't.
 

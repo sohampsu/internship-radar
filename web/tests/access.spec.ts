@@ -38,6 +38,17 @@ for (const theme of ['light', 'dark'] as const) {
       await check(page)
     })
 
+    test('employers not open yet are readable @phone', async ({ page }) => {
+      await start(page, '/#expected')
+      await page.getByRole('button', { name: /Open by now last season/ }).click()
+      await page.locator('.row .save').first().dispatchEvent('click')
+      await page.waitForTimeout(1200)
+      await check(page)
+      await page.locator('.row h3 button').first().dispatchEvent('click')
+      await page.waitForTimeout(1200)
+      await check(page)
+    })
+
     test('every tracker view is readable @phone', async ({ page }) => {
       await start(page, '/#tracker')
       await check(page)

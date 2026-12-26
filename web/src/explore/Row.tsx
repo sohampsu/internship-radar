@@ -16,9 +16,6 @@ export interface RowState {
 
 interface Props {
   hit: Hit
-  /** Its place in the whole list, since only the rows on screen are drawn. */
-  position: number
-  total: number
   state: RowState
   selected: boolean
   onOpen: (id: string) => void
@@ -35,8 +32,6 @@ export const Row = memo(function Row(props: Props) {
     <article
       className={`row${selected ? ' selected' : ''}${state.applied ? ' applied' : ''}`}
       data-posting={posting.id}
-      aria-posinset={props.position}
-      aria-setsize={props.total}
       onPointerEnter={() => onHover(posting.id)}
       onPointerLeave={() => onHover(null)}
     >
@@ -84,15 +79,14 @@ export const Row = memo(function Row(props: Props) {
   )
 })
 
-function Miles({
-  miles,
-  remote,
-  region,
-}: {
+interface MilesProps {
   miles: number | null
-  remote: boolean
+  remote?: boolean
   region?: string
-}) {
+}
+
+/** The number a row starts with, or what to say when there's no town to measure to. */
+export function Miles({ miles, remote, region }: MilesProps) {
   if (miles === null)
     return <span className="no-miles">{remote ? 'Remote' : (region ?? 'US')}</span>
   const [number, unit] = distance(miles)

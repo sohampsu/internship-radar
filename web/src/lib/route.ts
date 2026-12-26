@@ -1,10 +1,19 @@
+import type { MouseEvent } from 'react'
 import { createStore, useStore } from './store'
 
 export type TrackerTab = 'due' | 'board' | 'table' | 'map' | 'stats'
 const TABS: TrackerTab[] = ['due', 'board', 'table', 'map', 'stats']
 
 export type Route =
-  | { view: 'explore'; role?: string; company?: string }
+  | {
+      view: 'explore'
+      role?: string
+      company?: string
+      /** Show who hasn't opened yet instead of what's open. */
+      expected?: true
+      /** One of those employers. */
+      employer?: string
+    }
   | { view: 'tracker'; tab: TrackerTab; application?: string }
 
 /** Read the part of the address after the "#". Unknown values open the map. */
@@ -12,6 +21,9 @@ export function parseHash(hash: string): Route {
   const name = hash.replace(/^#/, '')
   if (name.startsWith('role-')) return { view: 'explore', role: name.slice(5) }
   if (name.startsWith('company-')) return { view: 'explore', company: name.slice(8) }
+  if (name === 'expected') return { view: 'explore', expected: true }
+  if (name.startsWith('expected-'))
+    return { view: 'explore', expected: true, employer: name.slice(9) }
   const [page, application] = name.split('/')
   const tab = page === 'tracker' ? 'due' : TABS.find((t) => page === `tracker-${t}`)
   if (!tab) return { view: 'explore' }
@@ -23,6 +35,7 @@ export function toHash(route: Route): string {
     const page = route.tab === 'due' ? '#tracker' : `#tracker-${route.tab}`
     return route.application ? `${page}/${route.application}` : page
   }
+  if (route.expected) return route.employer ? `#expected-${route.employer}` : '#expected'
   if (route.role) return `#role-${route.role}`
   return route.company ? `#company-${route.company}` : '#explore'
 }
@@ -47,5 +60,15 @@ export function go(next: Route): void {
   }
   route.set(() => next)
 }
+
+/** Follow a link inside the app without loading the page again. A new tab still opens one. */
+export const follow = (to: Route) => ({
+  href: toHash(to),
+  onClick: (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    go(to)
+  },
+})
 
 export const useRoute = () => useStore(route)

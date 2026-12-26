@@ -73,6 +73,8 @@ export interface Application {
   resume?: string
   excitement?: number
   notes?: string
+  /** A reminder about an employer that hasn't opened yet, so there's no posting to track. */
+  waiting?: true
   addedOn: string
   updatedOn: string
 }
@@ -176,6 +178,7 @@ export function moveTo(
   return {
     ...app,
     stage,
+    waiting: stage === 'saved' ? app.waiting : undefined,
     closedReason: stage === 'closed' ? (closedReason ?? app.closedReason ?? 'rejected') : undefined,
     appliedOn: stage === 'applied' ? (app.appliedOn ?? day) : app.appliedOn,
     history: app.stage === stage ? app.history : [...app.history, { stage, on: day }],
